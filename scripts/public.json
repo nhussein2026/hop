@@ -1,0 +1,74 @@
+{
+  "include": [
+    "apps",
+    "packages",
+    "db",
+    "deploy",
+    "docs",
+    "scripts",
+    ".githooks",
+    ".github/workflows/ci.yml",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".nvmrc",
+    "package.json",
+    "yarn.lock",
+    ".yarnrc.yml",
+    ".gitignore",
+    ".env.example",
+    "start.sh"
+  ],
+  "exclude": ["docs/private/**"],
+  "warn": [
+    {
+      "rule": "money",
+      "pattern": "[₺$€]\\s?\\d[\\d.,]*|(?<![\\p{L}\\p{N}.,])\\d[\\d.,]*\\s?(?:TL|USD|EUR)(?![\\p{L}])",
+      "paths": ["docs/**", "*.md", "apps/*/src/**", "packages/*/src/**"],
+      "skip": ["**/*.test.*"],
+      "fix": "could be real money: use the fiction set, or make it data"
+    },
+    {
+      "rule": "time-of-day",
+      "pattern": "(?<![\\d:.])(?!00:00|23:59)(?:[01]\\d|2[0-3]):[0-5]\\d(?![\\d:])",
+      "paths": ["apps/*/src/**", "packages/*/src/**"],
+      "skip": ["**/*.test.*", "packages/domain/src/time.ts"],
+      "fix": "could be a hard-coded routine: make it a setting or data"
+    },
+    {
+      "rule": "private-context",
+      "pattern": "\\bthe user (?:said|decided|wants|asked|approved|chose)\\b|\\bmy week\\b|\\bin chat\\b",
+      "flags": "i",
+      "paths": ["docs/**", "*.md"],
+      "fix": "reads like private context: state the problem in general terms"
+    }
+  ],
+  "allow": [
+    { "path": "docs/PRIVACY_RULES.md", "rule": "money", "text": "30,000 TL", "why": "fiction-set income, not real money" },
+    { "path": "docs/PRIVACY_RULES.md", "rule": "money", "text": "10,000 TL", "why": "fiction-set rent, not real money" },
+    { "path": "packages/validation/src/*.ts", "rule": "time-of-day", "text": "Use a time like 09:30", "why": "a format example in an error message" },
+    { "path": "packages/validation/src/schedule.ts", "rule": "time-of-day", "text": "Use a time like 12:45", "why": "a format example in an error message" },
+    { "path": "apps/web/src/lib/schedule.ts", "rule": "time-of-day", "text": "Mon–Thu 09:00–12:00; Fri 14:00–16:00", "why": "a format example in a comment" },
+    { "path": "apps/web/src/lib/uni.ts", "rule": "time-of-day", "text": "Mon–Thu 09:00–12:00", "why": "a format example in a comment" },
+    { "path": "apps/web/src/lib/invite.ts", "rule": "time-of-day", "text": "+03:00", "why": "a UTC offset in a date format example" },
+    { "path": "apps/web/src/lib/money.ts", "rule": "money", "text": "\"₺30,000\", \"$100.50\"", "why": "a format example in a comment, from the fiction set" },
+    { "path": "apps/web/src/lib/accounts.ts", "rule": "money", "text": "\"₺49.99\", \"$20\"", "why": "a format example in a comment" },
+    { "path": "docs/DEPLOYMENT.md", "rule": "money", "text": "€5.49 (€5.99)", "why": "Hetzner's public list price" },
+    { "path": "docs/DEPLOYMENT.md", "rule": "money", "text": "€0.50", "why": "Hetzner's public list price for an IPv4 address" },
+    { "path": "docs/DEPLOYMENT.md", "rule": "money", "text": "| €0 |", "why": "free tiers of public services" },
+    { "path": "docs/proposals/2026-10-finance.md", "rule": "money", "text": "- The month's totals also show in USD at that month's rate (\"30,000 TL ≈ $750\").", "why": "fiction-set example in the design" },
+    { "path": "docs/proposals/2026-10-finance.md", "rule": "money", "text": "| **Unplanned** | Income − fixed costs − set aside − spending budget. Negative means \"Your plan spends 1,250 TL more than you earn\". |", "why": "fiction-set example in the design" },
+    { "path": "docs/proposals/2026-10-finance.md", "rule": "money", "text": "- Every save says \"85 TL · Groceries · Cash\" with Undo.", "why": "fiction-set example in the design" },
+    { "path": "docs/proposals/2026-10-finance.md", "rule": "money", "text": "- `pot_moves`: `date`, `amount` (signed: put aside or take back), `note`. Putting money aside **earmarks** it; the money stays in its wallet. Wallets show \"4,000 TL · 1,500 set aside\".", "why": "fiction-set example in the design" },
+    { "path": "docs/proposals/2026-10-finance.md", "rule": "money", "text": "- Today's side column gets a small card: \"Safe to spend today 412 TL · Spent today 85 TL\" with **Log spending**. Shown once Money is set up.", "why": "fiction-set example in the design" },
+    { "path": "docs/proposals/2026-10-finance.md", "rule": "money", "text": "- Needs attention: a fixed cost due within 3 days and not paid (\"Rent due Sat 1 Nov, 10,000 TL\"); a fixed cost overdue; a month without its USD rate when it has USD amounts.", "why": "fiction-set example in the design" },
+    { "path": "docs/proposals/2026-10-finance.md", "rule": "money", "text": "- Logging \"85 TL Groceries\" takes typing the amount and one tap; it appears in Spending and lowers Left to spend and Safe today at once.", "why": "fiction-set example in the design" },
+    { "path": "docs/proposals/2026-10-finance.md", "rule": "money", "text": "- With a 30,000 TL income, 11,000 TL of fixed costs, 2,000 TL set aside and 8,000 TL of budgets, the month shows Unplanned 9,000 TL. After spending 2,000 TL by the 10th of a 31-day month, Safe today is (8,000 − 2,000) ÷ 22 = 272 TL.", "why": "fiction-set example in the design" },
+    { "path": "docs/proposals/2026-10-finance.md", "rule": "money", "text": "- A $100 income in a month with USD at 40 counts as 4,000 TL; without any USD rate the month asks for one and leaves it out.", "why": "fiction-set example in the design" },
+    { "path": "docs/proposals/2026-10-finance.md", "rule": "money", "text": "- Marking Rent paid creates a 10,000 TL expense from its wallet in that month; Rent no longer shows as due.", "why": "fiction-set example in the design" },
+    { "path": "docs/proposals/2026-10-finance.md", "rule": "money", "text": "- A music app account at 49.99 TL a month appears in fixed costs without being typed in Money.", "why": "fiction-set example in the design" },
+    { "path": "docs/proposals/2026-10-finance.md", "rule": "money", "text": "- Wallet balance = opening + income − expenses ± transfers ± adjustments; changing 100 USD into 4,000 TL moves 100 out of the USD account and 4,000 into Main bank.", "why": "fiction-set example in the design" }
+  ]
+}

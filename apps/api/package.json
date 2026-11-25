@@ -1,0 +1,34 @@
+{
+  "name": "@hop/api",
+  "version": "1.5.1",
+  "author": {
+    "name": "Nasser Hussein",
+    "website": "https://nhussein.io"
+  },
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc --noEmit",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --import ./src/test-setup.ts --test --test-concurrency=1 src/**/*.test.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
+    "auth:reset": "tsx src/scripts/reset-auth.ts"
+  },
+  "dependencies": {
+    "@hop/domain": "workspace:*",
+    "@hop/validation": "workspace:*",
+    "dotenv": "^17.4.2",
+    "drizzle-orm": "1.0.0-rc.4",
+    "tsx": "^4.19.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "drizzle-kit": "1.0.0-rc.4",
+    "typescript": "^5.9.0"
+  }
+}
