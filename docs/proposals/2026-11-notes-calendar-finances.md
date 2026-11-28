@@ -2,11 +2,11 @@
 
 Written 2026-11-18. Sources: a list of requests kept in Hop's own Notes, and problems found while using v1.5.0. Every finding below was checked against the code (v1.5.0).
 
-**Agreed 2026-11-18:** the versions below; they're in the [ROADMAP](../ROADMAP.md). The fixes became v1.5.2, not v1.5.1: v1.5.1 is the public mirror, which changes nothing in how Hop works.
+**Agreed 2026-11-18:** the versions below; they're in the [ROADMAP](../ROADMAP.md). The fixes became v1.5.2, not v1.5.1: v1.5.1 is the public mirror, which changes nothing in how Hop works. On 2026-11-28 they moved to v1.5.3, so the new README could be released as v1.5.2 and be public from the first day.
 
 | # | Change | From | Version | Size |
 | --- | --- | --- | --- | --- |
-| P | [Four bugs](#p-v152-four-bugs): event type, moving an application back, hidden calendar items, deleting a wish | Found while using v1.5.0 | **v1.5.2**, right after the public mirror (v1.5.1) | Small |
+| P | [Four bugs](#p-v153-four-bugs): event type, moving an application back, hidden calendar items, deleting a wish | Found while using v1.5.0 | **v1.5.3**, right after the public mirror (v1.5.1) and the README (v1.5.2) | Small |
 | K | [Edit and delete checkpoints](#k-edit-and-delete-checkpoints) | Language track | **v1.6.0**, with Gates | Small |
 | C | [Calendar you can browse](#c-a-calendar-you-can-browse): routine out of the way, filters that combine, events in search | Notes | **v1.7.0** | Medium |
 | R | [Rejection in the Stage panel](#r-rejection-in-the-stage-panel) | Notes | **v1.7.0** | Small |
@@ -17,9 +17,9 @@ Written 2026-11-18. Sources: a list of requests kept in Hop's own Notes, and pro
 
 Ventures and Job sources moved from v1.7.0 to v1.8.0, next to F2.
 
-## P. v1.5.2: Four Bugs
+## P. v1.5.3: Four Bugs
 
-Small fixes with nothing new to learn, so a PATCH release. Built on its own branch, released right after v1.5.1 (the public mirror).
+Small fixes with nothing new to learn, so a PATCH release. Built on its own branch, released right after v1.5.2 (the README).
 
 ### P1. Editing a routine event turns it into an Interview
 
@@ -32,7 +32,7 @@ A routine block saved this way then shows in the interview colour on the calenda
 
 Fix: the list gets Personal and Deadline. A new event starts as Event. An existing event always keeps its type. A test opens each type and saves it unchanged.
 
-Until v1.5.2 is out: avoid editing routine events, or set their type to Event when you do.
+Until v1.5.3 is out: avoid editing routine events, or set their type to Event when you do.
 
 ### P2. Moving an application back logs "Application submitted" again
 
@@ -167,5 +167,5 @@ Agreed 2026-11-18:
 
 - Habit skip only on habits marked "Can be skipped", never on every habit.
 - In Month view, routine (repeating Personal events and repeating work) is hidden by default; it stays on Today's Your day and in the Timetable.
-- v1.5.2 right after the public mirror, then v1.6.0 (the language track's Gates and K), then v1.7.0 (C, R, S, H, F1).
+- v1.5.3 right after the public mirror and the README (v1.5.2), then v1.6.0 (the language track's Gates and K), then v1.7.0 (C, R, S, H, F1).
 - Ventures and Job sources move to v1.8.0, next to F2.

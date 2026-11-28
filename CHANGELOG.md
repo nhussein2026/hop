@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-11-28
+
+### Added
+
+- The README follows a standard layout: overview, project journey and facts, status, technologies, how to run, structure, key concepts (including how Hop is built, from proposal to release, and the guard), limitations, documentation and security.
+
 ## [1.5.1] - 2026-11-25
 
 ### Added
@@ -129,5 +135,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - `deploy/update.sh` installs the newest release (the highest `vX.Y.Z` tag) instead of the newest commit on `master`. It refuses to take Hop back to an older release, and after the restart it checks that the new version is the one answering.
 
-[Unreleased]: https://github.com/nhussein2026/hop/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/nhussein2026/hop/compare/v1.5.2...HEAD
+[1.5.2]: https://github.com/nhussein2026/hop/releases/tag/v1.5.2
 [1.5.1]: https://github.com/nhussein2026/hop/releases/tag/v1.5.1

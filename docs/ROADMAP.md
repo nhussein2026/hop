@@ -9,22 +9,17 @@ How it works (details in [Development](DEVELOPMENT.md#versions-and-releases)):
 - Ideas that come up while a version is being built go to the Backlog, unless we agree to pull them into Next.
 - After a release, its items leave this file and the first version under Later becomes Next.
 
-## Next: v1.5.1 (public mirror)
+## Next: v1.5.2 (README)
 
-Nothing changes in how Hop works. This version prepares the repository to be published.
+Nothing changes in how Hop works. The README is rewritten for the public repository, so it's released before the fixes and is public from the first day.
 
 | Item | Type | Spec | Status |
 | --- | --- | --- | --- |
-| The guard (`yarn guard`): refuses private terms, secrets, email addresses and machine details in every published file, before AI tools write a file, on commit and push, in CI and before a release, with tests and canaries that prove it | chore | [ADR 0003](ADR/0003-private-source-public-mirror.md) | Agreed 2026-11-18 |
-| Fictional data in every test, example and UI hint | test | [Privacy rules](PRIVACY_RULES.md) | Agreed 2026-11-18 |
-| Privacy rules for building Hop, with or without AI: `docs/PRIVACY_RULES.md`, `AGENTS.md`, `CLAUDE.md` | docs | [Privacy rules](PRIVACY_RULES.md) | Agreed 2026-11-18 |
-| Each proposal split into a public design and private context | docs | [Privacy rules](PRIVACY_RULES.md#docs-and-proposals) | Agreed 2026-11-18 |
-| `yarn mirror`: publish each release to a public repository, from an include list, after the guard and a review; it never pushes | chore | [ADR 0003](ADR/0003-private-source-public-mirror.md) | Agreed 2026-11-18 |
-| CI: tests and typecheck on every push; the guard on every push and pull request to the private repository | ci | [ADR 0003](ADR/0003-private-source-public-mirror.md) | Agreed 2026-11-18 |
+| The README in a standard layout: overview, project journey and facts, status, technologies, how to run, structure, key concepts (how Hop is built, from proposal to release, and the guard), limitations, documentation and security | docs | [README](../README.md) | Agreed 2026-11-28 |
 
-## Next after it: v1.5.2 (four fixes)
+## Next after it: v1.5.3 (four fixes)
 
-Found on 2026-11-18 while checking the notes. Built on its own branch while v1.5.1 is prepared, and released right after it, because v1.5.1 changes nothing in how Hop works.
+Found on 2026-11-18 while checking the notes. Built on its own branch, and released right after the README. Planned as v1.5.2 until 2026-11-28, when the README took that number.
 
 | Item | Type | Spec | Status |
 | --- | --- | --- | --- |
