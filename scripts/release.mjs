@@ -44,6 +44,14 @@ export function releaseChangelog(text, version, date) {
   return { changelog: linked, entries };
 }
 
+/**
+ * The git arguments for a release's annotated tag. --cleanup=whitespace keeps the changelog's
+ * "### Added" headings: by default git drops lines that start with # from tag messages.
+ */
+export function tagArgs(tag, entries) {
+  return ['tag', '--annotate', '--cleanup=whitespace', tag, '-m', `Hop ${tag}\n\n${entries}`];
+}
+
 /** A package.json's text with its top-level version replaced, keeping its formatting. */
 export function withVersion(packageJson, version) {
   const updated = packageJson.replace(/^( {2}"version":\s*)"[^"]*"/m, `$1"${version}"`);
@@ -127,7 +135,7 @@ function release(bump) {
 
   git('add', 'CHANGELOG.md', ...files.map((file) => relative(root, file)));
   git('commit', '--quiet', '-m', `chore(release): ${tag}`);
-  git('tag', '--annotate', tag, '-m', `Hop ${tag}\n\n${entries}`);
+  git(...tagArgs(tag, entries));
 
   console.log(`\nReleased ${tag} on this machine. Nothing has been pushed yet.`);
   console.log(`Publish it:            git push origin master ${tag}`);

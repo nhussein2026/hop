@@ -253,12 +253,15 @@ export async function publish({ root, clone = defaultClone(root), tag, confirm =
     GIT_COMMITTER_EMAIL: PUBLIC_AUTHOR.email,
   };
   // Unsigned on purpose: a signature would carry the signing key's identity into the public history.
-  gitResult(run, clone, ['-c', 'commit.gpgsign=false', 'commit', '-q', '-F', '-'], { input: message, env });
-  gitResult(run, clone, ['-c', 'tag.gpgsign=false', 'tag', '-a', release, '-F', '-'], { input: `Hop ${release}\n\n${entries}\n`, env });
+  // --cleanup=whitespace keeps the changelog's "### Added" headings: by default git drops lines that
+  // start with # from tag messages.
+  gitResult(run, clone, ['-c', 'commit.gpgsign=false', 'commit', '-q', '--cleanup=whitespace', '-F', '-'], { input: message, env });
+  gitResult(run, clone, ['-c', 'tag.gpgsign=false', 'tag', '-a', '--cleanup=whitespace', release, '-F', '-'], { input: `Hop ${release}\n\n${entries}\n`, env });
 
   log(`\nCommitted and tagged ${release} in ${clone}. Nothing has been pushed.`);
   log(`Read it, then push:  git -C ${clone} push ${fresh ? '-u ' : ''}origin master ${release}`);
-  log(`Then the release:    gh release create ${release} --repo ${PUBLIC_REPOSITORY} --verify-tag --notes-from-tag`);
+  // gh reads a tag's notes only inside a local clone, so the command runs there, without --repo.
+  log(`Then the release:    (cd ${clone} && gh release create ${release} --verify-tag --notes-from-tag --latest)`);
   return true;
 }
 

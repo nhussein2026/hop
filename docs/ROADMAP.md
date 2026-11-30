@@ -9,24 +9,18 @@ How it works (details in [Development](DEVELOPMENT.md#versions-and-releases)):
 - Ideas that come up while a version is being built go to the Backlog, unless we agree to pull them into Next.
 - After a release, its items leave this file and the first version under Later becomes Next.
 
-## Next: v1.5.2 (README)
+## Next: v1.5.3 (fixes)
 
-Nothing changes in how Hop works. The README is rewritten for the public repository, so it's released before the fixes and is public from the first day.
-
-| Item | Type | Spec | Status |
-| --- | --- | --- | --- |
-| The README in a standard layout: overview, project journey and facts, status, technologies, how to run, structure, key concepts (how Hop is built, from proposal to release, and the guard), limitations, documentation and security | docs | [README](../README.md) | Agreed 2026-11-28 |
-
-## Next after it: v1.5.3 (four fixes)
-
-Found on 2026-11-18 while checking the notes. Built on its own branch, and released right after the README. Planned as v1.5.2 until 2026-11-28, when the README took that number.
+Four fixes found on 2026-11-18 while checking the notes, built on their own branch, and two in the release scripts found while publishing v1.5.1 and v1.5.2. The four were planned as v1.5.2 until 2026-11-28, when the README took that number.
 
 | Item | Type | Spec | Status |
 | --- | --- | --- | --- |
-| Event form: Type has Personal and Deadline, a new event starts as Event, and editing keeps the event's type (today saving a Personal event turns it into an Interview) | fix | [P1](proposals/2026-11-notes-calendar-finances.md#p1-editing-a-routine-event-turns-it-into-an-interview) | Agreed 2026-11-18 |
-| Moving an opportunity back to Applied logs a stage change, not a new application, and lowers how far it got in the Funnel | fix | [P2](proposals/2026-11-notes-calendar-finances.md#p2-moving-an-application-back-logs-application-submitted-again) | Agreed 2026-11-18 |
-| Calendar day cells show deadlines and tasks before routine | fix | [P3](proposals/2026-11-notes-calendar-finances.md#p3-the-month-view-hides-tasks-and-deadlines-behind-routine) | Agreed 2026-11-18 |
-| Delete an open wish or saving, with a confirmation | fix | [P4](proposals/2026-11-notes-calendar-finances.md#p4-an-open-wish-or-saving-cant-be-deleted) | Agreed 2026-11-18 |
+| `yarn mirror publish` prints a `gh release create` command that works: it runs in the public clone, without `--repo`, because `gh` reads a tag's notes only in a local clone | fix | [Development](DEVELOPMENT.md#privacy-and-the-public-mirror) | Agreed 2026-11-28 |
+| Release tags and public release pages keep the changelog's headings (Added, Changed, Fixed); git drops lines starting with `#` from tag messages unless told not to | fix | [Development](DEVELOPMENT.md#versions-and-releases) | Agreed 2026-11-28 |
+| Event form: Type has Personal and Deadline, a new event starts as Event, and editing keeps the event's type (today saving a Personal event turns it into an Interview) | fix | [P1](proposals/2026-11-notes-calendar-finances.md#p1-editing-a-routine-event-turns-it-into-an-interview) | Approved 2026-11-19; on `fix/v1.5.3` |
+| Moving an opportunity back to Applied logs a stage change, not a new application, and lowers how far it got in the Funnel | fix | [P2](proposals/2026-11-notes-calendar-finances.md#p2-moving-an-application-back-logs-application-submitted-again) | Approved 2026-11-19; on `fix/v1.5.3` |
+| Calendar day cells show deadlines and tasks before routine | fix | [P3](proposals/2026-11-notes-calendar-finances.md#p3-the-month-view-hides-tasks-and-deadlines-behind-routine) | Approved 2026-11-19; on `fix/v1.5.3` |
+| Delete an open wish or saving, with a confirmation | fix | [P4](proposals/2026-11-notes-calendar-finances.md#p4-an-open-wish-or-saving-cant-be-deleted) | Approved 2026-11-19; on `fix/v1.5.3` |
 
 ## Later
 

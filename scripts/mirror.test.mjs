@@ -121,12 +121,17 @@ test('publish commits the release as the noreply author, tags it, guards pushes,
   const repo = makePrivate();
   const clone = join(scratch('hop-mirror-public-'), 'hop-public');
   const { calls, run } = recorder();
+  const logs = [];
 
-  assert.equal(await publish({ root: repo, clone, tag: 'v1.0.0', confirm: yes, run, log: quiet }), true);
+  assert.equal(await publish({ root: repo, clone, tag: 'v1.0.0', confirm: yes, run, log: (text) => logs.push(text) }), true);
 
   assert.equal(gitIn(clone, 'log', '-1', '--format=%an <%ae>|%cn <%ce>'), `${PUBLIC_AUTHOR.name} <${PUBLIC_AUTHOR.email}>|${PUBLIC_AUTHOR.name} <${PUBLIC_AUTHOR.email}>`);
   assert.equal(gitIn(clone, 'log', '-1', '--format=%B'), 'Release v1.0.0\n\n### Added\n\n- Release 1.0.0.');
   assert.equal(gitIn(clone, 'cat-file', '-t', 'v1.0.0'), 'tag');
+  assert.equal(gitIn(clone, 'tag', '-l', '--format=%(contents)', 'v1.0.0'), 'Hop v1.0.0\n\n### Added\n\n- Release 1.0.0.', 'the tag keeps the changelog headings');
+  // The printed release command runs in the clone, because gh reads tag notes only there.
+  assert.match(logs.join('\n'), /\(cd .+ && gh release create v1\.0\.0 --verify-tag --notes-from-tag --latest\)/);
+  assert.doesNotMatch(logs.join('\n'), /--repo/);
   assert.equal(gitIn(clone, 'remote', 'get-url', 'origin'), PUBLIC_REMOTE);
   assert.equal(gitIn(clone, 'status', '--porcelain'), '');
   assert.ok(existsSync(join(clone, 'README.md')));

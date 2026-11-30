@@ -76,6 +76,7 @@ export type {
   TimeSlot,
   CourseStatus,
   CourseWithDetails as Course,
+  EventType,
   Find,
   FindKind,
   FindStatus,

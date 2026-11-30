@@ -172,6 +172,8 @@ export interface UpdateOpportunityInput {
   nextEventDate?: ISODate | null;
   nextEventLabel?: string | null;
   nextEventTime?: string | null;
+  /** Set only by undo, to restore exactly how far it had got; otherwise the stage rule decides. */
+  reachedStage?: OpportunityStage | null;
   compensation?: string | null;
   technologyTags?: string[];
   contactIds?: EntityId[];

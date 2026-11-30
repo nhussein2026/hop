@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import * as D from '../lib/dates.ts'
-import { agendaItems, habitAmount, habitDue, habitState, habitUnits, targetOn } from '../lib/rules.ts'
+import { agendaItems, calendarCellOrder, habitAmount, habitDue, habitState, habitUnits, targetOn } from '../lib/rules.ts'
 import type { AgendaItem } from '../lib/rules.ts'
 import type { Route } from '../lib/router.ts'
 import { navigate } from '../lib/router.ts'
@@ -160,7 +160,7 @@ function CalendarGrid({ days, byDay, selected, today, month, onSelect }: {
       <div aria-hidden="true" className="cal-head">{days.slice(0, 7).map((d) => <span key={d}>{D.DAYS[D.weekday(d)]}</span>)}</div>
       <div aria-label="Days" className="cal-grid" role="listbox">
         {days.map((date) => {
-          const items = byDay.get(date) ?? []
+          const items = calendarCellOrder(byDay.get(date) ?? [])
           const outside = month !== null && !date.startsWith(month)
           const label = `${D.long(date)}${date === today ? ', today' : ''}: ${items.length ? `${items.length} ${items.length === 1 ? 'item' : 'items'}` : 'nothing scheduled'}`
           return (

@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-11-30
+
+### Fixed
+
+- Editing a Personal or Deadline event keeps its type. Before, saving one turned it into an Interview. The event form now lists every type, and a new event starts as Event.
+- Moving an opportunity back a stage, such as from Screening to Applied, is logged as "Moved back", not as a new application, and keeps its applied date. The Funnel now counts how far it really got. Undo puts everything back as it was.
+- Calendar day cells show deadlines, exams, interviews and tasks before classes and meetings, and repeating routine last, so the few lines a cell has go to what matters. The day panel still lists the day in time order.
+- An open wish or saving can be deleted from its ⋯ menu. The confirmation says what was set aside for it and that its monthly amount goes back to Not planned yet.
+- `yarn mirror publish` prints a `gh release create` command that works: it runs in the public clone, because `gh` reads a tag's notes only there.
+- Release tags keep the changelog's headings (Added, Changed, Fixed), so release pages show them too.
+
 ## [1.5.2] - 2026-11-28
 
 ### Added
@@ -135,6 +146,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - `deploy/update.sh` installs the newest release (the highest `vX.Y.Z` tag) instead of the newest commit on `master`. It refuses to take Hop back to an older release, and after the restart it checks that the new version is the one answering.
 
-[Unreleased]: https://github.com/nhussein2026/hop/compare/v1.5.2...HEAD
+[Unreleased]: https://github.com/nhussein2026/hop/compare/v1.5.3...HEAD
+[1.5.3]: https://github.com/nhussein2026/hop/releases/tag/v1.5.3
 [1.5.2]: https://github.com/nhussein2026/hop/releases/tag/v1.5.2
 [1.5.1]: https://github.com/nhussein2026/hop/releases/tag/v1.5.1

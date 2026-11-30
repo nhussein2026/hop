@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { setTimezone } from './dates.ts'
-import { billsDue, canBuy, fixedCosts, formatMoney, monthSummary, monthsToGo, parseAmount, potSaved, rateFor, toBase, walletBalance } from './money.ts'
+import { billsDue, canBuy, fixedCosts, formatMoney, monthSummary, monthsToGo, parseAmount, potDeleteBody, potSaved, rateFor, toBase, walletBalance } from './money.ts'
 import type { Account, Bill, HopData, IncomeSource, MoneyEntry, Pot, SpendCategory, Wallet } from './types.ts'
 
 setTimezone('UTC')
@@ -101,4 +101,13 @@ test('money reads well: grouped, cents only when there are any', () => {
 test('amounts are read the way people type them', () => {
   const read = ['85', '49.99', '49,99', '1.500', '1,500', '1.234,50', '1,234.50', '12.5', '₺ 300', '-15', 'abc', '', '1.2.3,4']
   assert.deepEqual(read.map(parseAmount), [85, 49.99, 49.99, 1500, 1500, 1234.5, 1234.5, 12.5, 300, -15, null, null, 123.4])
+})
+
+test('deleting a wish or saving says what it gives back', () => {
+  const wish = pot({ kind: 'wish', name: 'E-reader', target: 4500, monthly: 500 })
+  assert.equal(potDeleteBody(wish, 2000), `The ${formatMoney(2000)} set aside for it is free again in your wallets. Its ${formatMoney(500)} a month goes back to Not planned yet. To keep it in your history, choose Don’t want it any more instead.`)
+  assert.equal(potDeleteBody(pot({}), 0), 'Nothing has been set aside for it yet.')
+  assert.equal(potDeleteBody(pot({ currency: 'USD', monthly: 100 }), 0), `Nothing has been set aside for it yet. Its ${formatMoney(100, 'USD')} a month goes back to Not planned yet.`)
+  assert.equal(potDeleteBody(pot({ kind: 'wish', status: 'bought' }), 0), 'Its purchase stays in your spending history.')
+  assert.equal(potDeleteBody(pot({ kind: 'wish', status: 'dropped' }), 300), 'It leaves your closed list for good.')
 })

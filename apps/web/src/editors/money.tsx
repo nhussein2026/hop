@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { CARD_NUMBER, CURRENCIES, RATE_CURRENCIES, WISH_WAIT_DAYS } from '@hop/domain'
 import * as D from '../lib/dates.ts'
 import { POT_PRIORITY_LABEL, WALLET_KIND_LABEL } from '../lib/labels.ts'
-import { SYMBOL, canBuy, defaultWallet, formatMoney, monthOf, monthSummary, parseAmount, potSaved, rateFor, walletBalance } from '../lib/money.ts'
+import { SYMBOL, canBuy, defaultWallet, formatMoney, monthOf, monthSummary, parseAmount, potDeleteBody, potSaved, rateFor, walletBalance } from '../lib/money.ts'
 import type { FixedCost } from '../lib/money.ts'
 import type { Bill, Currency, IncomeSource, MoneyEntry, Pot, PotKind, PotPriority, Wallet, WalletKind } from '../lib/types.ts'
 import { useMoneyActions } from '../store/money-actions.ts'
@@ -589,6 +589,7 @@ export function BudgetsEditor({ close }: { close: () => void }) {
 const PRIORITY_OPTIONS = Object.entries(POT_PRIORITY_LABEL) as [PotPriority, string][]
 
 export function PotEditor({ pot: p, kind: initialKind = 'wish', close }: { pot?: Pot | null; kind?: PotKind; close: () => void }) {
+  const { data } = useHop()
   const actions = useMoneyActions()
   const confirm = useConfirm()
   const [errors, setErrors] = useState<Errors>({})
@@ -618,7 +619,7 @@ export function PotEditor({ pot: p, kind: initialKind = 'wish', close }: { pot?:
   }
 
   async function remove(form: HTMLFormElement) {
-    if (!p || !await confirm({ title: `Delete ${p.name}?`, body: p.status === 'bought' ? 'Its purchase stays in your spending history.' : 'What you put aside for it is free again. To keep it in your history, drop it instead.', confirmLabel: 'Delete', tone: 'danger' })) return
+    if (!p || !await confirm({ title: `Delete ${p.name}?`, body: potDeleteBody(p, potSaved(p, data.potMoves)), confirmLabel: 'Delete', tone: 'danger' })) return
     if (await actions.pots.remove(p)) closeDialog(form)
   }
 

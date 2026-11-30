@@ -1,6 +1,6 @@
 // Display labels and small lookups shared by screens and dialogs.
 import { EVIDENCE_VALID_MONTHS } from '@hop/domain'
-import type { AccountStatus, AssessmentType, BillingCycle, BookFormat, BookStatus, CefrLevel, CheckArea, CheckJudge, CourseStatus, EvidenceKind, FindKind, FindStatus, IdeaKind, IdeaStage, KeyDateKind, Language, OpportunityActivityType, OpportunityType, PinKind, PotPriority, PracticeArea, PracticeSlot, PracticeTier, ResourceKind, SkillFocus, SkillLevel, SkillType, WalletKind } from './types.ts'
+import type { AccountStatus, AssessmentType, BillingCycle, BookFormat, BookStatus, CefrLevel, CheckArea, CheckJudge, CourseStatus, EventType, EvidenceKind, FindKind, FindStatus, IdeaKind, IdeaStage, KeyDateKind, Language, OpportunityActivityType, OpportunityType, PinKind, PotPriority, PracticeArea, PracticeSlot, PracticeTier, ResourceKind, SkillFocus, SkillLevel, SkillType, WalletKind } from './types.ts'
 
 export const OPPORTUNITY_TYPES: [OpportunityType, string][] = [
   ['job', 'Job'], ['internship', 'Internship'], ['program', 'Program'], ['scholarship', 'Scholarship'], ['fellowship', 'Fellowship'],
@@ -21,6 +21,15 @@ export const ACTIVITY_TYPES: Record<OpportunityActivityType, [string, string]> =
   offer_received: ['award', 'Offer'],
   created: ['plus', 'Saved'],
 }
+
+/**
+ * Every event type, in the order the event form lists them. A Record, so a type can't be left out:
+ * a select without the event's type falls back to its first option and saves that instead.
+ */
+export const EVENT_TYPE_LABEL: Record<EventType, string> = { other: 'Event', personal: 'Personal', meeting: 'Meeting', interview: 'Interview', deadline: 'Deadline', review: 'Review' }
+export const EVENT_TYPE_OPTIONS = Object.entries(EVENT_TYPE_LABEL) as [EventType, string][]
+/** The type the event form starts on: the event's own, or a plain event for a new one. */
+export const eventTypeDefault = (event?: { type: EventType } | null): EventType => event?.type ?? 'other'
 
 export const interactionIcon = (type: string) => (type === 'email' ? 'mail' : type === 'call' ? 'phone' : type === 'meeting' ? 'users' : 'message')
 export const initials = (name: string) => name.split(' ').map((part) => part[0]).join('').slice(0, 2)

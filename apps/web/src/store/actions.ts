@@ -169,7 +169,8 @@ export function useActions() {
         const back = STAGE_ORDER.indexOf(stage) < STAGE_ORDER.indexOf(o.stage)
         return commit(`${back ? 'Moved back' : 'Moved'} to ${STAGE_LABEL[stage]}`, () => api.patch<Opportunity>(opportunity(o), { stage }), applyItem('opportunities'), {
           undo: () => void commit('Undone', async () => {
-            const moved = await api.patch<Opportunity>(opportunity(o), { stage: o.stage, appliedDate: o.appliedDate })
+            // Send how far it had got too: the API would otherwise apply the stage rule to the reversal.
+            const moved = await api.patch<Opportunity>(opportunity(o), { stage: o.stage, appliedDate: o.appliedDate, reachedStage: o.reachedStage })
             // Undo leaves no trace: remove both timeline entries the move and its reversal created.
             const added = moved.activities.filter((activity) => !o.activities.some((existing) => existing.id === activity.id))
             let result = moved

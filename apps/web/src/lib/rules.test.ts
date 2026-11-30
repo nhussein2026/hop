@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { setTimezone } from './dates.ts'
-import { eventOccurrences, goalHealth, habitDue, habitMinutes, habitState, habitWeek, monthEnd, targetOn, workBetween, workFacts, zeroLastTime, monthFacts, nextForGoal, reviewMonth, todayPlan } from './rules.ts'
+import { calendarCellOrder, eventOccurrences, goalHealth, habitDue, habitMinutes, habitState, habitWeek, monthEnd, targetOn, workBetween, workFacts, zeroLastTime, monthFacts, nextForGoal, reviewMonth, todayPlan } from './rules.ts'
+import type { AgendaItem } from './rules.ts'
 import type { Goal, Habit, HopData, Task } from './types.ts'
 
 setTimezone('UTC')
@@ -216,4 +217,40 @@ test('a repeating event has its own time on each day and skips the dates it was 
   assert.deepEqual(eventOccurrences(studyGroup, '2026-11-02', '2026-11-15').map((o) => `${o.date} ${o.start}`), ['2026-11-03 18:00', '2026-11-10 18:00', '2026-11-14 10:00'])
   const once = { ...studyGroup, repeat: null, skips: [], date: '2026-11-05', startTime: '10:00', endTime: '11:00' }
   assert.deepEqual(eventOccurrences(once, '2026-11-01', '2026-11-30').map((o) => `${o.date} ${o.start}–${o.end}`), ['2026-11-05 10:00–11:00'])
+})
+
+test('a calendar cell shows what matters before routine, each group in time order', () => {
+  const event = (title: string, time: string | null, type: string, extra: object = {}) =>
+    ({ kind: 'event', type: ['other', 'meeting', 'personal'].includes(type) ? 'event' : type, date: '2026-11-28', time, end: null, title, ref: { type, repeat: null, opportunityId: null, ...extra } }) as unknown as AgendaItem
+  const item = (kind: AgendaItem['kind'], title: string, time: string | null = null) => ({ kind, type: kind, date: '2026-11-28', time, title, ref: {} }) as unknown as AgendaItem
+  const weekly = [{ day: 6, start: '08:00', end: '08:30' }]
+
+  // As agendaItems gives them: timed first, by time, then the untimed.
+  const day = [
+    event('Breakfast', '08:00', 'personal', { repeat: weekly }),
+    event('Team sync', '09:00', 'meeting'),
+    item('class', 'Weekend course at City Arts', '10:00'),
+    item('work', 'Acme shift', '12:00'),
+    event('Study group', '13:00', 'meeting', { repeat: weekly }),
+    event('Coffee with Alex Kim', '15:00', 'personal'),
+    event('Interview with Globex', '16:00', 'interview'),
+    event('Call about the Acme role', '18:00', 'meeting', { opportunityId: 'o1' }),
+    event('Weekly review', '20:00', 'review'),
+    item('deadline', 'Globex application deadline'),
+    item('assessment', 'Weekend course: Final piece'),
+    event('Course sign-up closes', null, 'deadline'),
+    item('task', 'Update CV.pdf'),
+    item('milestone', 'Halfway to the reading goal'),
+    item('renewal', 'Music app renews'),
+  ]
+  const before = day.map((entry) => entry.title)
+
+  assert.deepEqual(calendarCellOrder(day).map((entry) => entry.title), [
+    'Interview with Globex', 'Call about the Acme role', 'Globex application deadline', 'Weekend course: Final piece', 'Course sign-up closes',
+    'Update CV.pdf', 'Halfway to the reading goal', 'Music app renews',
+    'Team sync', 'Weekend course at City Arts', 'Study group', 'Coffee with Alex Kim', 'Weekly review',
+    'Breakfast', 'Acme shift',
+  ])
+  // The day panel keeps time order: the list it was given is left alone.
+  assert.deepEqual(day.map((entry) => entry.title), before)
 })

@@ -6,6 +6,7 @@ import { readInvite } from '../lib/invite.ts'
 import type { InviteEvent } from '../lib/invite.ts'
 import { criteriaLines, habitAmount, habitUnits, isClosed, orgOf, targetOn } from '../lib/rules.ts'
 import { navigate } from '../lib/router.ts'
+import { EVENT_TYPE_OPTIONS, eventTypeDefault } from '../lib/labels.ts'
 import type { Event, Goal, GoalArea, Habit, HabitUnit, Task, TaskPriority, TimeSlot } from '../lib/types.ts'
 import { useActions } from '../store/actions.ts'
 import type { TaskFields } from '../store/actions.ts'
@@ -427,8 +428,7 @@ export function EventEditor({ date: initialDate, event, occurrence, close }: { d
                 <Field defaultValue={draft.endTime ?? ''} error={errors.end} id="ev-end" label="End" name="end" optional type="time" />
               </div>}
           <div className="form-row">
-            {/* Most invitations aren't interviews, so a filled-in event starts as a plain event. */}
-            <Field defaultValue={event ? event.type : filled ? 'other' : undefined} id="ev-type" label="Type" name="type" options={[['interview', 'Interview'], ['meeting', 'Meeting'], ['other', 'Event'], ['review', 'Review']]} type="select" />
+            <Field defaultValue={eventTypeDefault(event)} id="ev-type" label="Type" name="type" options={EVENT_TYPE_OPTIONS} type="select" />
             <Field defaultValue={event?.opportunityId ?? ''} id="ev-opp" label="Opportunity" name="opportunityId" options={opportunities} type="select" />
           </div>
           <Field defaultValue={draft.description ?? ''} id="ev-notes" label="Notes" name="notes" optional type="textarea" />

@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-import { nextVersion, releaseChangelog, withVersion } from './release.mjs';
+import { nextVersion, releaseChangelog, tagArgs, withVersion } from './release.mjs';
 
 const changelog = `# Changelog
 
@@ -65,4 +69,19 @@ test('withVersion changes only the top-level version and keeps the formatting', 
   const json = '{\n  "name": "@hop/api",\n  "version": "1.0.0",\n  "dependencies": {\n    "x": { "version": "9.9.9" }\n  }\n}\n';
   assert.equal(withVersion(json, '1.1.0'), json.replace('"version": "1.0.0"', '"version": "1.1.0"'));
   assert.throws(() => withVersion('{\n  "name": "x"\n}\n', '1.1.0'), /no version field/);
+});
+
+test('the release tag keeps the changelog headings', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hop-release-tag-'));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: dir, encoding: 'utf8' });
+  try {
+    git('init', '-q');
+    writeFileSync(join(dir, 'a.txt'), 'a\n');
+    git('add', 'a.txt');
+    git('commit', '-q', '-m', 'first');
+    git(...tagArgs('v1.0.0', '### Added\n\n- Proven skills.\n\n### Fixed\n\n- A dropdown.'));
+    assert.equal(git('tag', '-l', '--format=%(contents)', 'v1.0.0').trim(), 'Hop v1.0.0\n\n### Added\n\n- Proven skills.\n\n### Fixed\n\n- A dropdown.');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

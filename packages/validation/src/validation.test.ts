@@ -9,6 +9,7 @@ import { createEventSchema } from './event.js';
 import { createEvidenceSchema, updateEvidenceSchema } from './evidence.js';
 import { habitCompletionRangeSchema } from './habit.js';
 import { createLanguageCheckSchema, updateLanguageCheckSchema } from './language.js';
+import { updateOpportunitySchema } from './opportunity.js';
 import { createSkillSchema, updateSkillSchema } from './skill.js';
 import { createTaskSchema } from './task.js';
 
@@ -108,4 +109,12 @@ test('a skill check’s metrics must fit its area', () => {
   assert.equal(updateLanguageCheckSchema.safeParse({ note: 'Recorded on the bus' }).success, true);
   assert.equal(updateLanguageCheckSchema.safeParse({ metrics: { correct: 3, total: 5 } }).success, false);
   assert.equal(updateLanguageCheckSchema.safeParse({ area: 'grammar', metrics: { correct: 3, total: 5 } }).success, true);
+});
+
+test('undo can restore how far an opportunity got, but never to a closed stage', () => {
+  const ok = (reachedStage: unknown) => updateOpportunitySchema.safeParse({ stage: 'applied', reachedStage }).success;
+  assert.equal(ok('final'), true);
+  assert.equal(ok(null), true);
+  assert.equal(ok('rejected'), false);
+  assert.equal(ok('somewhere'), false);
 });

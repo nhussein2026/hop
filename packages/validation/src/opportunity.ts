@@ -20,6 +20,7 @@ const workModeSchema = z.enum(WORK_MODES);
 
 const opportunityTypeSchema = z.enum(OPPORTUNITY_TYPES);
 const opportunityStageSchema = z.enum(OPPORTUNITY_STAGES);
+const openStageSchema = opportunityStageSchema.refine((stage) => !(OPPORTUNITY_CLOSED_STAGES as readonly string[]).includes(stage), 'How far it got must be an open stage');
 const opportunityPrioritySchema = z.enum(OPPORTUNITY_PRIORITIES);
 
 export const createOpportunitySchema = z.object({
@@ -66,6 +67,8 @@ export const updateOpportunitySchema = z.object({
   nextEventDate: dateSchema.nullable().optional(),
   nextEventLabel: textSchema.nullable().optional(),
   nextEventTime: timeSchema.nullable().optional(),
+  // Only undo sends this, to put back exactly how far it had got. Closed stages are never "reached".
+  reachedStage: openStageSchema.nullable().optional(),
   compensation: textSchema.nullable().optional(),
   technologyTags: tagsSchema.optional(),
   contactIds: contactIdsSchema.optional(),

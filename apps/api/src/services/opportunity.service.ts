@@ -48,8 +48,16 @@ function logActivity(opportunityId: string, type: OpportunityActivityType, text:
   opportunityRepository.createActivity({ id: randomUUID(), opportunityId, type, text, at, createdAt: new Date().toISOString() });
 }
 
-/** The timeline entry for a stage change: applying, closing and reopening read differently. */
-function stageChangeActivity(from: OpportunityStage, to: OpportunityStage, note?: string): [OpportunityActivityType, string] {
+/** An earlier open stage than the current one; closing and reopening are not moves back. */
+function isBackward(from: OpportunityStage, to: OpportunityStage) {
+  return !isClosedStage(from) && !isClosedStage(to) && rank(to) < rank(from);
+}
+
+/**
+ * The timeline entry for a stage change: applying, closing, reopening and moving back read
+ * differently. Only the first move to Applied is an application; a move back is a correction.
+ */
+function stageChangeActivity(from: OpportunityStage, to: OpportunityStage, { note, applied }: { note?: string | undefined; applied: boolean }): [OpportunityActivityType, string] {
   if (isClosedStage(to)) {
     return [to === 'rejected' ? 'rejection_received' : 'stage_changed', `Closed: ${STAGE_LABELS[to]}${note ? `. ${note}` : ''}`];
   }
@@ -58,11 +66,15 @@ function stageChangeActivity(from: OpportunityStage, to: OpportunityStage, note?
     return ['stage_changed', 'Reopened'];
   }
 
+  if (isBackward(from, to)) {
+    return ['stage_changed', `Moved back: ${STAGE_LABELS[from]} → ${STAGE_LABELS[to]}`];
+  }
+
   if (to === 'offer') {
     return ['offer_received', `${STAGE_LABELS[from]} → ${STAGE_LABELS[to]}`];
   }
 
-  return [to === 'applied' ? 'application_submitted' : 'stage_changed', `${STAGE_LABELS[from]} → ${STAGE_LABELS[to]}`];
+  return [to === 'applied' && !applied ? 'application_submitted' : 'stage_changed', `${STAGE_LABELS[from]} → ${STAGE_LABELS[to]}`];
 }
 
 export const opportunityService = {
@@ -121,7 +133,10 @@ export const opportunityService = {
     return this.getById(opportunity.id)!;
   },
 
-  /** Stage changes are recorded on the timeline; moving backwards is allowed. */
+  /**
+   * Stage changes are recorded on the timeline. Moving back is allowed and is taken as a
+   * correction: how far it got drops to the new stage. An explicit `reachedStage` (from undo) wins.
+   */
   update(id: string, input: UpdateOpportunityInput, closeNote?: string): OpportunityWithDetails | undefined {
     const existing = opportunityRepository.findById(id);
 
@@ -140,11 +155,16 @@ export const opportunityService = {
     }
 
     if (input.stage && input.stage !== existing.stage) {
-      const [type, text] = stageChangeActivity(existing.stage, input.stage, closeNote);
+      const [type, text] = stageChangeActivity(existing.stage, input.stage, { note: closeNote, applied: Boolean(existing.appliedDate) });
       logActivity(id, type, text, now);
 
-      // A closed opportunity remembers how far it got, and reopening returns it there.
-      changes.reachedStage = furthest(furthest(existing.reachedStage, existing.stage), input.stage);
+      // A closed opportunity remembers how far it got, and reopening returns it there. A move back
+      // corrects a mis-click, so the Funnel shouldn't keep counting the stage it came from.
+      if (input.reachedStage === undefined) {
+        changes.reachedStage = isBackward(existing.stage, input.stage)
+          ? input.stage
+          : furthest(furthest(existing.reachedStage, existing.stage), input.stage);
+      }
 
       if (input.stage === 'applied' && !existing.appliedDate && input.appliedDate === undefined) {
         changes.appliedDate = settingsService.today();

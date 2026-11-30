@@ -554,6 +554,40 @@ export function agendaItems(s: HopData, from: string, to: string, { includeDone 
   return items.sort((a, b) => a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99') || kindOrder[a.kind] - kindOrder[b.kind])
 }
 
+/**
+ * How much an entry matters in a calendar day cell, which only has room for a few: 0 for what
+ * mustn't be missed, 3 for routine. Time order alone puts untimed tasks and deadlines after a
+ * full day of timed routine, so they never showed.
+ */
+function cellTier(item: AgendaItem) {
+  switch (item.kind) {
+    case 'assessment':
+    case 'deadline':
+    case 'oppEvent':
+      return 0
+    case 'task':
+    case 'milestone':
+    case 'keyDate':
+    case 'renewal':
+    case 'loan':
+      return 1
+    case 'class':
+      return 2
+    case 'work':
+      return 3
+    case 'event':
+      // An event for an opportunity stands in for its next step, so it ranks with the steps.
+      if (item.type === 'interview' || item.type === 'deadline' || item.ref.opportunityId) return 0
+      return item.ref.repeat && item.ref.type === 'personal' ? 3 : 2
+  }
+}
+
+/** A day's entries for its calendar cell: most important first, then in time order (the day panel keeps time order). */
+export function calendarCellOrder(items: AgendaItem[]): AgendaItem[] {
+  // `agendaItems` already sorts by time, and sort is stable, so each tier stays in time order.
+  return [...items].sort((a, b) => cellTier(a) - cellTier(b))
+}
+
 /** Where an agenda entry leads: its opportunity, goal or the review. Tasks open their editor instead. */
 export function agendaHref(item: AgendaItem) {
   if (item.kind === 'event') return item.ref.opportunityId ? `#/career/${item.ref.opportunityId}` : item.type === 'review' ? '#/review' : ''

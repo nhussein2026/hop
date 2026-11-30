@@ -61,6 +61,20 @@ export function setAsideTotal(s: Pick<MoneyData, 'pots' | 'potMoves' | 'moneyRat
 }
 
 /* ---- Wishes and savings ------------------------------------------------------------- */
+/**
+ * What deleting a wish or saving gives back, for its confirmation. Money put aside counts in
+ * the wallets' "Set aside"; the monthly amount counts in the month's plan.
+ */
+export function potDeleteBody(pot: Pot, saved: number) {
+  if (pot.status === 'bought') return 'Its purchase stays in your spending history.'
+  if (pot.status !== 'saving') return 'It leaves your closed list for good.'
+  return [
+    saved > 0 ? `The ${formatMoney(saved, pot.currency)} set aside for it is free again in your wallets.` : 'Nothing has been set aside for it yet.',
+    pot.monthly ? `Its ${formatMoney(pot.monthly, pot.currency)} a month goes back to Not planned yet.` : '',
+    pot.kind === 'wish' ? 'To keep it in your history, choose Don’t want it any more instead.' : '',
+  ].filter(Boolean).join(' ')
+}
+
 /** A wish may be bought once its wait is over. */
 export const canBuy = (pot: Pot, today: string) => pot.kind !== 'wish' || !pot.waitUntil || today >= pot.waitUntil
 

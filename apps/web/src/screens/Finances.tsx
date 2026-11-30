@@ -3,7 +3,7 @@
 // at a time; wallets hold the real balances. Labels only: never card or account numbers.
 import * as D from '../lib/dates.ts'
 import { POT_PRIORITY_LABEL, WALLET_KIND_LABEL } from '../lib/labels.ts'
-import { autoWallet, canBuy, fixedCosts, formatMoney, isEveryday, monthOf, monthSummary, monthsToGo, potSaved, rateFor, setAsideTotal, subscriptionCharge, toBase, walletBalance } from '../lib/money.ts'
+import { autoWallet, canBuy, fixedCosts, formatMoney, isEveryday, monthOf, monthSummary, monthsToGo, potDeleteBody, potSaved, rateFor, setAsideTotal, subscriptionCharge, toBase, walletBalance } from '../lib/money.ts'
 import type { FixedCost, MonthSummary } from '../lib/money.ts'
 import type { Route } from '../lib/router.ts'
 import { plural } from '../lib/rules.ts'
@@ -395,6 +395,10 @@ function PotRow({ pot: p }: { pot: Pot }) {
   const pct = p.target ? Math.min(100, Math.round((saved / p.target) * 100)) : null
   const closedLabel = { bought: 'Bought', dropped: 'Dropped', done: 'Reached', saving: '' }[p.status]
 
+  async function remove() {
+    if (await confirm({ title: `Delete ${p.name}?`, body: potDeleteBody(p, saved), confirmLabel: 'Delete', tone: 'danger' })) void actions.pots.remove(p)
+  }
+
   async function drop() {
     if (!await confirm({ title: `Drop ${p.name}?`, body: saved ? `The ${formatMoney(saved, p.currency)} set aside for it is free again.` : 'It moves to the closed list. Not buying it is a win too.', confirmLabel: 'Drop it' })) return
     void actions.pots.update(p, { status: 'dropped' }, `${p.name} dropped`, true)
@@ -429,10 +433,11 @@ function PotRow({ pot: p }: { pot: Pot }) {
             p.kind === 'wish'
               ? { label: 'Don’t want it any more', icon: 'x', onSelect: () => void drop() }
               : { label: 'Goal reached', icon: 'award', onSelect: () => void actions.pots.update(p, { status: 'done' }, `${p.name}: goal reached. Well done.`, true) },
+            { label: 'Delete', icon: 'trash', danger: true, onSelect: () => void remove() },
           ]
           : [
             { label: 'Open again', icon: 'refresh', onSelect: () => void actions.pots.update(p, { status: 'saving' }, `${p.name} is open again`, true) },
-            { label: 'Delete', icon: 'trash', danger: true, onSelect: () => editors.pot(p) },
+            { label: 'Delete', icon: 'trash', danger: true, onSelect: () => void remove() },
           ]} label={`Actions for ${p.name}`} />
       </div>
     </div>
