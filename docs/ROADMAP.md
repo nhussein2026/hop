@@ -9,18 +9,13 @@ How it works (details in [Development](DEVELOPMENT.md#versions-and-releases)):
 - Ideas that come up while a version is being built go to the Backlog, unless we agree to pull them into Next.
 - After a release, its items leave this file and the first version under Later becomes Next.
 
-## Next: v1.5.3 (fixes)
+## Next: v1.5.4 (dependency fixes)
 
-Four fixes found on 2026-11-18 while checking the notes, built on their own branch, and two in the release scripts found while publishing v1.5.1 and v1.5.2. The four were planned as v1.5.2 until 2026-11-28, when the README took that number.
+GitHub reported 20 Dependabot alerts on 2026-11-30. Only zod runs in the API, and only signed-in requests reach the affected code; the rest are build and development tools, and undici isn't installed on Linux at all. One lockfile refresh within the current version ranges fixes all of them.
 
 | Item | Type | Spec | Status |
 | --- | --- | --- | --- |
-| `yarn mirror publish` prints a `gh release create` command that works: it runs in the public clone, without `--repo`, because `gh` reads a tag's notes only in a local clone | fix | [Development](DEVELOPMENT.md#privacy-and-the-public-mirror) | Agreed 2026-11-28 |
-| Release tags and public release pages keep the changelog's headings (Added, Changed, Fixed); git drops lines starting with `#` from tag messages unless told not to | fix | [Development](DEVELOPMENT.md#versions-and-releases) | Agreed 2026-11-28 |
-| Event form: Type has Personal and Deadline, a new event starts as Event, and editing keeps the event's type (today saving a Personal event turns it into an Interview) | fix | [P1](proposals/2026-11-notes-calendar-finances.md#p1-editing-a-routine-event-turns-it-into-an-interview) | Approved 2026-11-19; on `fix/v1.5.3` |
-| Moving an opportunity back to Applied logs a stage change, not a new application, and lowers how far it got in the Funnel | fix | [P2](proposals/2026-11-notes-calendar-finances.md#p2-moving-an-application-back-logs-application-submitted-again) | Approved 2026-11-19; on `fix/v1.5.3` |
-| Calendar day cells show deadlines and tasks before routine | fix | [P3](proposals/2026-11-notes-calendar-finances.md#p3-the-month-view-hides-tasks-and-deadlines-behind-routine) | Approved 2026-11-19; on `fix/v1.5.3` |
-| Delete an open wish or saving, with a confirmation | fix | [P4](proposals/2026-11-notes-calendar-finances.md#p4-an-open-wish-or-saving-cant-be-deleted) | Approved 2026-11-19; on `fix/v1.5.3` |
+| Refresh the lockfile so none of the 2026-11-30 Dependabot alerts stays open: zod 4.6.6 or newer in the API, so an oversized array in a signed-in request can't exhaust memory; Vite, source-map-js (through PostCSS), minimatch and brace-expansion (through ESLint) and undici within their current ranges. No `package.json` or `resolutions` changes. Done when `yarn npm audit --all --recursive` reports nothing; `yarn guard tree`, `yarn test`, `yarn typecheck`, the web `tsc`, `yarn workspace web lint` and `yarn build` pass; and the built app from `yarn start` loads, signs in and works offline. Vite 8.4 brings a newer bundler: if the build breaks, keep Vite on 8.3.x through a lockfile resolution. | fix | — | Agreed 2026-11-30 |
 
 ## Later
 

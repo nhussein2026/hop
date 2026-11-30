@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [1.5.4] - 2026-11-30
+
+### Fixed
+
+- Dependencies with known security issues are updated, so a very large list in a signed-in request can no longer make the server run out of memory. The build and development tools are on fixed versions too.
+
 ## [1.5.3] - 2026-11-30
 
 ### Fixed
@@ -146,7 +152,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - `deploy/update.sh` installs the newest release (the highest `vX.Y.Z` tag) instead of the newest commit on `master`. It refuses to take Hop back to an older release, and after the restart it checks that the new version is the one answering.
 
-[Unreleased]: https://github.com/nhussein2026/hop/compare/v1.5.3...HEAD
+[Unreleased]: https://github.com/nhussein2026/hop/compare/v1.5.4...HEAD
+[1.5.4]: https://github.com/nhussein2026/hop/releases/tag/v1.5.4
 [1.5.3]: https://github.com/nhussein2026/hop/releases/tag/v1.5.3
 [1.5.2]: https://github.com/nhussein2026/hop/releases/tag/v1.5.2
 [1.5.1]: https://github.com/nhussein2026/hop/releases/tag/v1.5.1
