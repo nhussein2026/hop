@@ -10,6 +10,7 @@ import { LOAN_NOTICE_DAYS, loanState, openLoan } from './books.ts'
 import { money, nextRenewal, renewingSoon } from './accounts.ts'
 import { billsDue, formatMoney, monthOf, monthSummary } from './money.ts'
 import { PROOF_LABEL, proofLevel } from './skills.ts'
+import { offsiteAttention } from './offsite.ts'
 
 /* ---- Opportunities ------------------------------------------------------- */
 export const STAGES: OpportunityStage[] = ['saved', 'interested', 'preparing', 'applied', 'screening', 'interview', 'assessment', 'final', 'offer']
@@ -316,7 +317,7 @@ function prepLine(o: Opportunity) {
   return left ? `${o.title}. ${left} of ${o.prep.length} prep items left.` : `${o.title}. Prep complete.`
 }
 
-export function attention(s: HopData, today: string): AttentionItem[] {
+export function attention(s: HopData, today: string, now = Date.now()): AttentionItem[] {
   const items: AttentionItem[] = []
   const days = s.settings.followUpDays
   const flagged = new Set<string>()
@@ -404,6 +405,9 @@ export function attention(s: HopData, today: string): AttentionItem[] {
   }
 
   items.push(...moneyAttention(s, today))
+
+  const offsite = offsiteAttention(s.offsite, today, now)
+  if (offsite) items.push(offsite)
 
   for (const g of s.goals) {
     if (g.status !== 'active') continue

@@ -151,6 +151,7 @@ import { RESOURCE_FILE_MAX_BYTES, RESUME_FILE_MAX_BYTES } from '@hop/domain';
 
 import { authService } from './services/auth.service.js';
 import { backupService } from './services/backup.service.js';
+import { offsiteService } from './services/offsite.service.js';
 import { accountService } from './services/account.service.js';
 import { billService, incomeSourceService, moneyEntryService, moneyRateService, moneyService, potMoveService, potService, spendCategoryService, walletService } from './services/money.service.js';
 import { bookService } from './services/book.service.js';
@@ -186,6 +187,8 @@ const port = resolvePort();
 const host = resolveHost();
 const webDistDir = resolveWebDistDirectory();
 const appVersion = resolveAppVersion();
+/** When this process started; the off-site backup warning waits until Hop has run for a while. */
+const serverUpSince = new Date().toISOString();
 const maxBodyBytes = 1024 * 1024;
 // Backups hold every record, so restore requests may be much larger than ordinary ones.
 const maxRestoreBodyBytes = 200 * 1024 * 1024;
@@ -483,6 +486,12 @@ const server = createServer(async (request, response) => {
 
     if (request.method === 'POST' && url.pathname === '/api/backups/test') {
       sendJson(response, 200, restoreService.testLatestBackup());
+      return;
+    }
+
+    // Before /api/backups/<file name>, which would take "offsite" for a backup's name.
+    if (request.method === 'GET' && url.pathname === '/api/backups/offsite') {
+      sendJson(response, 200, offsiteService.status({ serverUpSince }));
       return;
     }
 

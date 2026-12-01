@@ -18,7 +18,7 @@ Hop is a private, self-hosted planning app for one person. It turns long-term go
 | **Notes** | Quick notes, pinned ones first (İTÜ library notes included), and **Accounts**: which login each service uses, what each subscription costs a month, and warnings before renewals and trial ends. Never passwords or card numbers: those belong in a password manager, and Hop refuses card numbers. |
 | **Finances** | The month in one view: income, fixed costs (subscriptions from Accounts included), money set aside, budgets for everyday spending, what's not planned yet, and **what's safe to spend today**. Log each purchase in two taps (amount, then category). Subscriptions can log their own charges on their renewal day. Wallets in lira, dollars or euros with their real balances, transfers, and a Match balance for when they drift; a **wish list** where each wish waits 30 days before you can buy it; and savings such as an emergency fund. Rates are typed in by you; Hop never connects to a bank. |
 | **Review** | Weekly and monthly reviews built from the period's facts, reflections, and past reviews. |
-| **Settings** | Profile, timezone, theme, notification categories, career rules, university terms, backup and export, password, and signed-in devices. |
+| **Settings** | Profile, timezone, theme, notification categories, career rules, university terms, backup and export (with the last off-site copy), password, and signed-in devices. |
 
 Across the app: quick add (`N`), search (`/` or `Ctrl/⌘ K`), go-to shortcuts (`G` then `T` Today, `P` Plan, `L` Calendar, `K` Türkçe, `U` İTÜ, `G` Goals, `C` Career, `W` Growth, `N` Notes, `F` Finances, `R` Review, `S` Settings), undo for most changes, in-app notifications, light and dark themes, and an installable PWA that opens offline.
 
@@ -94,6 +94,7 @@ Environment variables (see [`.env.example`](.env.example)):
 | `DATABASE_URL` | `./storage/hop.db` | SQLite file. Created on first start. |
 | `BACKUP_DIR` | `./storage/backups` | Where automatic and manual backups are written. |
 | `COOKIE_SECURE` | `false` | Set to `true` whenever Hop is served over HTTPS. |
+| `OFFSITE_STATUS_FILE` | unset | The off-site backup's status file. Unset, Hop shows nothing about an off-site copy ([Deployment](docs/DEPLOYMENT.md#when-the-off-site-backup-fails)). |
 | `WEB_DIST_DIR` | `./apps/web/dist` | Built web app served by `yarn start`. |
 
 The API currently reads `.env` from `apps/api`, its working directory, not from the repository root (see [Limitations](#limitations)). The defaults work without one.

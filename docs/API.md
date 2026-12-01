@@ -182,10 +182,21 @@ File uploads (`PUT …/file`) send the raw file as the body, with its name URI-e
 | `GET` / `POST` | `/api/backups` | List server backups, or create one now. |
 | `GET` | `/api/backups/:fileName` | Download one backup. |
 | `POST` | `/api/backups/test` | Restore the latest backup into an in-memory database and report the record count. |
+| `GET` | `/api/backups/offsite` | The last off-site backup run, from the file in `OFFSITE_STATUS_FILE`. See below. |
 | `POST` | `/api/restore/preview` | Body: a snapshot. Returns per-table counts now and after the restore. Changes nothing. |
 | `POST` | `/api/restore` | `{ snapshot, confirmed: true }`. Saves a safety backup, then replaces all data in one transaction. |
 
 Snapshot versions 1 and 2 are accepted; version 1 backups are filled with defaults for newer tables and columns.
+
+`GET /api/backups/offsite` reads the status file the off-site backup writes ([Deployment](DEPLOYMENT.md#when-the-off-site-backup-fails)) on every request, and needs a session like every other route here. `serverUpSince` is when this Hop process started.
+
+```jsonc
+{ "configured": false }                          // OFFSITE_STATUS_FILE is unset
+{ "configured": true, "serverUpSince": "2026-12-02T08:00:00.000Z",
+  "ok": false, "finishedAt": "2026-12-03T03:40:02Z", "lastSuccessAt": "2026-12-02T03:41:10Z",
+  "error": "unable to create lock in backend: repository is already locked" }   // ok: true has "error": null
+{ "configured": true, "serverUpSince": "…", "ok": null, "problem": "No off-site run recorded yet" }   // or "Can’t read the status file"
+```
 
 ## Trying It With curl
 

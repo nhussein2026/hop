@@ -1,5 +1,6 @@
 export {};
 export * from './account.js';
+export * from './backup.js';
 export * from './book.js';
 export * from './common.js';
 export * from './contact.js';

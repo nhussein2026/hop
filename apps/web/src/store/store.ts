@@ -61,7 +61,7 @@ export const api = {
 }
 
 /** The lists in HopData, which upsert and without work on. */
-export type Collection = Exclude<keyof HopData, 'settings' | 'practiceTotals'>
+export type Collection = Exclude<keyof HopData, 'settings' | 'practiceTotals' | 'offsite'>
 
 /** Replace an item by id, or add it to the start when it is new. */
 export function upsert<K extends Collection>(data: HopData, key: K, item: HopData[K][number]): HopData {

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import * as D from '../lib/dates.ts'
 import { followUp, orgOf } from '../lib/rules.ts'
+import { OFFSITE_HELP_URL, offsiteLine } from '../lib/offsite.ts'
 import { LONG_REQUEST_TIMEOUT_MS, fetchServerVersion, postJson, readErrorMessage } from '../lib/api.ts'
 import { APP_VERSION } from '../lib/version.ts'
 import type { Settings as SettingsType, Term } from '../lib/types.ts'
@@ -238,6 +239,7 @@ function backupTakenAt(fileName: string) {
 
 function DataSafety() {
   const toast = useToast()
+  const { data } = useHop()
   const { open } = useDialogs()
   const [backups, setBackups] = useState<BackupSummary[]>()
   const [system, setSystem] = useState<{ databasePath: string; backupDirectory: string }>()
@@ -310,6 +312,7 @@ function DataSafety() {
 
   const latest = backups?.[0]
   const latestAt = latest ? backupTakenAt(latest.fileName) : null
+  const offsite = offsiteLine(data.offsite, D.today())
 
   return (
     <>
@@ -326,6 +329,9 @@ function DataSafety() {
           : latestAt
             ? <div className="backup-status"><Icon name="check" /><div><strong>Last backup {D.timeAgo(latestAt)}</strong><span className="xs muted">{D.withDay(D.ymdOf(latestAt))}, {D.timeOf(latestAt)}. {latest!.fileName}, {sizeLabel(latest!.sizeBytes)}.</span></div></div>
             : backups && <Banner icon="alert" tone="warning">No backups yet. Create one now; Hop also backs up automatically each day.</Banner>}
+        {offsite && (offsite.tone === 'success'
+          ? <div className="backup-status"><Icon name="check" /><div><strong>{offsite.title}</strong><span className="xs muted">The nightly encrypted copy kept off this server.</span></div></div>
+          : <Banner icon={offsite.tone === 'danger' ? 'alertCircle' : 'alert'} title={offsite.title} tone={offsite.tone}>{offsite.detail && <>{offsite.detail} </>}<a href={OFFSITE_HELP_URL} rel="noopener noreferrer" target="_blank">What to check on the server<span className="visually-hidden"> (opens in a new tab)</span></a></Banner>)}
         <div className="btn-row">
           <button aria-busy={busy === 'backup' || undefined} className="btn" disabled={Boolean(busy)} onClick={() => void backUpNow()} type="button"><Icon className="icon-sm" name="database" />Back up now</button>
           <button aria-busy={busy === 'test' || undefined} className="btn" disabled={Boolean(busy) || !latest} onClick={() => void testRestore()} type="button"><Icon className="icon-sm" name="refresh" />Test a restore</button>

@@ -11,7 +11,7 @@ import { addDays, setTimezone, today as todayIn } from '../lib/dates.ts'
 import { ServerUnreachableError, pingServer } from '../lib/api.ts'
 import { useOnlineStatus } from '../lib/pwa.ts'
 import { isServerReachable, offlineAnswerCount, useServerReachable } from '../lib/server.ts'
-import type { HopData, PracticeTotals, Settings } from '../lib/types.ts'
+import type { HopData, OffsiteBackupStatus, PracticeTotals, Settings } from '../lib/types.ts'
 import { useToast } from '../components/ui-context.ts'
 import { StoreContext, api } from './store.ts'
 import type { Collection, CommitOptions, Sync, UiState } from './store.ts'
@@ -72,7 +72,7 @@ async function loadAll(): Promise<HopData> {
   setTimezone(settings.timezone)
   const today = todayIn()
   const keys = Object.keys(endpoints) as Collection[]
-  const [lists, practiceTotals] = await Promise.all([
+  const [lists, practiceTotals, offsite] = await Promise.all([
     Promise.all(keys.map((key) => key === 'completions'
       ? api.get(`/api/habits/completions?from=${addDays(today, -completionDays)}&to=${today}`)
       : key === 'taskCompletions'
@@ -81,8 +81,10 @@ async function loadAll(): Promise<HopData> {
           ? api.get(`/api/practice/sessions?from=${addDays(today, -PRACTICE_HISTORY_DAYS)}&to=${today}`)
           : api.get(endpoints[key]))),
     api.get<PracticeTotals>('/api/practice/totals'),
+    // Never answered from the offline copy (sw.js leaves /api/backups out), so offline it shows nothing rather than an old status.
+    api.get<OffsiteBackupStatus>('/api/backups/offsite').catch((): OffsiteBackupStatus => ({ configured: false })),
   ])
-  return Object.fromEntries([['settings', settings], ['practiceTotals', practiceTotals], ...keys.map((key, index) => [key, lists[index]])]) as HopData
+  return Object.fromEntries([['settings', settings], ['practiceTotals', practiceTotals], ['offsite', offsite], ...keys.map((key, index) => [key, lists[index]])]) as HopData
 }
 
 function applyTheme(theme: Settings['theme']) {

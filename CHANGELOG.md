@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [1.5.5] - 2026-12-01
+
+### Fixed
+
+- The off-site backup no longer stops for good after a run is interrupted: each run first clears locks left by runs that ended, never one still running. Before, one stale lock made every later run fail without anyone noticing.
+- Hop now shows how the off-site backup is going. Settings → Backup and export shows the last copy, or why the last run failed. Today's Needs attention and the notifications warn when a run fails, or when there's been no copy for 48 hours while Hop has been running for at least 2. To turn it on, add `OFFSITE_STATUS_FILE` to `/etc/hop/hop.env` (see `deploy/hop.env.example`).
+
 ## [1.5.4] - 2026-11-30
 
 ### Fixed
@@ -152,7 +159,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - `deploy/update.sh` installs the newest release (the highest `vX.Y.Z` tag) instead of the newest commit on `master`. It refuses to take Hop back to an older release, and after the restart it checks that the new version is the one answering.
 
-[Unreleased]: https://github.com/nhussein2026/hop/compare/v1.5.4...HEAD
+[Unreleased]: https://github.com/nhussein2026/hop/compare/v1.5.5...HEAD
+[1.5.5]: https://github.com/nhussein2026/hop/releases/tag/v1.5.5
 [1.5.4]: https://github.com/nhussein2026/hop/releases/tag/v1.5.4
 [1.5.3]: https://github.com/nhussein2026/hop/releases/tag/v1.5.3
 [1.5.2]: https://github.com/nhussein2026/hop/releases/tag/v1.5.2

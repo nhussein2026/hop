@@ -32,6 +32,16 @@ export function resolveBackupDirectory(backupDir = process.env.BACKUP_DIR ?? './
   return value.startsWith('/') ? value : resolve(repoRoot, value);
 }
 
+/**
+ * The status file deploy/hop-offsite-backup.sh writes after each off-site run, or null when
+ * OFFSITE_STATUS_FILE is unset: then there's no off-site copy to report on, and Hop shows nothing about it.
+ */
+export function resolveOffsiteStatusFile(statusFile = process.env.OFFSITE_STATUS_FILE ?? '') {
+  const value = statusFile.trim();
+  if (!value) return null;
+  return value.startsWith('/') ? value : resolve(repoRoot, value);
+}
+
 /** Hop only listens on the local machine unless HOST is set explicitly; see the password guard in server.ts. */
 export function resolveHost(host = process.env.HOST ?? '127.0.0.1') {
   return host.trim() || '127.0.0.1';

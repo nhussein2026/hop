@@ -4,6 +4,7 @@ import type {
   IncomeSource,
   MoneyEntry,
   MoneyRate,
+  OffsiteBackupStatus,
   Pot,
   PotMove,
   SpendCategory,
@@ -43,6 +44,7 @@ import type {
 } from '@hop/domain'
 
 export type {
+  OffsiteBackupStatus,
   Account,
   AccountStatus,
   BillingCycle,
@@ -193,4 +195,6 @@ export type HopData = {
   spendCategories: SpendCategory[]
   pots: Pot[]
   potMoves: PotMove[]
+  /** The last off-site backup run, read from the server's status file. */
+  offsite: OffsiteBackupStatus
 }

@@ -158,8 +158,9 @@ Hop's daily backups live on the same disk as the database. This step adds an enc
    ```
 
 3. Confirm the copy exists: `sudo -u hop bash -c 'set -a; . /etc/hop/restic.env; restic snapshots'`.
+4. Let Hop show how the copies are going: check that `/etc/hop/hop.env` has `OFFSITE_STATUS_FILE=/var/lib/hop-backup/offsite-status.json` (it's in `deploy/hop.env.example`), then `systemctl restart hop`. **Settings → Backup and export** now shows the last off-site copy.
 
-The backup runs every night at about 03:30. **Without the restic password the backups can't be read**, so keep it somewhere other than the server.
+The backup runs every night at about 03:30. **Without the restic password the backups can't be read**, so keep it somewhere other than the server. If a run fails, see [When the off-site backup fails](#when-the-off-site-backup-fails).
 
 ### 8. Install on your devices
 
@@ -248,6 +249,40 @@ Copies of the repository cloned before `deploy/update.sh` existed need one last 
 ```bash
 sudo -u hop -H bash -c 'cd /opt/hop && git checkout -- .yarn/install-state.gz && git pull --ff-only && yarn install && yarn build' && sudo systemctl restart hop
 ```
+
+## When the Off-Site Backup Fails
+
+The off-site backup runs outside Hop, so each run leaves its result in `/var/lib/hop-backup/offsite-status.json`: when it finished, when the last run succeeded, and on failure one line from restic with the repository's address and keys hidden. Hop reads that file through `OFFSITE_STATUS_FILE`:
+
+- **Settings → Backup and export** shows the last off-site copy, or the failure and its error.
+- **Today's Needs attention** and the notifications (Important) warn when the last run failed, or when nothing has succeeded for 48 hours while Hop has run for at least 2. The 2 hours give a server that was off time to catch up on the missed run. The warning goes away by itself after the next successful run.
+
+To find out why, on the server:
+
+```bash
+systemctl status hop-offsite-backup
+journalctl -u hop-offsite-backup -n 50 --no-pager
+```
+
+Common causes:
+
+- **"repository is already locked".** A run that was interrupted (the server slept, lost power or was restarted mid-run) left its lock behind. Each run removes stale locks before it starts, so this clears up by itself unless another backup really is still running. If it doesn't, check that no restic process is running (`pgrep -a restic`), then remove the stale locks by hand. Without `--remove-all`, `unlock` never removes the lock of a run in progress:
+
+  ```bash
+  sudo -u hop bash -c 'set -a; . /etc/hop/restic.env; restic unlock'
+  ```
+
+- **Access denied, or the bucket can't be found.** The key in `/etc/hop/restic.env` was deleted, expired or lost access to the bucket. Create a new application key for the bucket and update the file.
+- **"No database at …".** `HOP_STORAGE` or the database path is wrong, so there was nothing to back up.
+- **Network errors.** The server was offline. The next run usually succeeds on its own.
+
+After fixing it, run one backup now and check that Settings shows the new copy:
+
+```bash
+sudo systemctl start hop-offsite-backup
+```
+
+If Settings says **No off-site run recorded yet**, no run has finished since `OFFSITE_STATUS_FILE` was set: start one as above. **Can't read the status file** means the path in `OFFSITE_STATUS_FILE` isn't a file the `hop` account can read.
 
 ## Restoring
 

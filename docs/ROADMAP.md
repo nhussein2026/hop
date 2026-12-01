@@ -9,22 +9,29 @@ How it works (details in [Development](DEVELOPMENT.md#versions-and-releases)):
 - Ideas that come up while a version is being built go to the Backlog, unless we agree to pull them into Next.
 - After a release, its items leave this file and the first version under Later becomes Next.
 
-## Next: v1.5.4 (dependency fixes)
+## Next: v1.5.5 (backup health)
 
-GitHub reported 20 Dependabot alerts on 2026-11-30. Only zod runs in the API, and only signed-in requests reach the affected code; the rest are build and development tools, and undici isn't installed on Linux at all. One lockfile refresh within the current version ranges fixes all of them.
+The off-site backup could fail every night without anyone noticing. This version stops a stale lock from blocking it and shows in Hop when it fails or falls behind.
 
 | Item | Type | Spec | Status |
 | --- | --- | --- | --- |
-| Refresh the lockfile so none of the 2026-11-30 Dependabot alerts stays open: zod 4.6.6 or newer in the API, so an oversized array in a signed-in request can't exhaust memory; Vite, source-map-js (through PostCSS), minimatch and brace-expansion (through ESLint) and undici within their current ranges. No `package.json` or `resolutions` changes. Done when `yarn npm audit --all --recursive` reports nothing; `yarn guard tree`, `yarn test`, `yarn typecheck`, the web `tsc`, `yarn workspace web lint` and `yarn build` pass; and the built app from `yarn start` loads, signs in and works offline. Vite 8.4 brings a newer bundler: if the build breaks, keep Vite on 8.3.x through a lockfile resolution. | fix | — | Agreed 2026-11-30 |
+| The off-site backup clears stale restic locks before each run | fix | [B1](proposals/2026-12-backup-health.md#b1-dont-get-stuck-on-a-stale-lock) | Agreed 2026-12-01 |
+| Each off-site run records its result in a status file, without addresses or keys; Hop reads it through `OFFSITE_STATUS_FILE` | fix | [B2](proposals/2026-12-backup-health.md#b2-record-every-off-site-run) | Agreed 2026-12-01 |
+| Settings shows the last off-site copy; Today and notifications warn when it failed, or when there's been no success for 48 hours while Hop has run for 2 hours | fix | [B3](proposals/2026-12-backup-health.md#b3-show-it-in-hop) | Agreed 2026-12-01 |
+
+## Next after it: v1.6.0 (by mid-Dec)
+
+| Item | Type | Spec | Status |
+| --- | --- | --- | --- |
+| Gates: each checkpoint's targets with ✓/✗, and a confirmation before passing with unmet targets | feat | [Türkçe proposal A](proposals/2026-10-turkish-c1-measurement.md#gates) | Scope to agree |
+| Score targets for mock exams | feat | [Türkçe proposal D](proposals/2026-10-turkish-c1-measurement.md#d-score-targets) | Scope to agree |
+| Error log: mistakes by category, recurring ones on Today, Anki export (moved from v1.3.0 on 2026-10-24) | feat | [Türkçe proposal B](proposals/2026-10-turkish-c1-measurement.md#b-error-log) | Scope to agree |
+| Edit and delete checkpoints (title and date), so each checkpoint sits on its real gate week | feat | [K](proposals/2026-11-notes-calendar-finances.md#k-edit-and-delete-checkpoints). Gates need the right dates. | Agreed 2026-11-18 |
 
 ## Later
 
 | Version | Item | Type | Spec |
 | --- | --- | --- | --- |
-| v1.6.0 (by mid-Dec; scope to agree) | Gates: each checkpoint's targets with ✓/✗, and a confirmation before passing with unmet targets | feat | [Türkçe proposal A](proposals/2026-10-turkish-c1-measurement.md#gates) |
-| v1.6.0 | Score targets for mock exams | feat | [Türkçe proposal D](proposals/2026-10-turkish-c1-measurement.md#d-score-targets) |
-| v1.6.0 | Error log: mistakes by category, recurring ones on Today, Anki export (moved from v1.3.0 on 2026-10-24) | feat | [Türkçe proposal B](proposals/2026-10-turkish-c1-measurement.md#b-error-log) |
-| v1.6.0 | Edit and delete checkpoints (title and date), so each checkpoint sits on its real gate week (agreed 2026-11-18) | feat | [K](proposals/2026-11-notes-calendar-finances.md#k-edit-and-delete-checkpoints). Gates need the right dates. |
 | v1.7.0 (January) | A calendar you can browse: routine hidden by default, filters that combine, events in search, jump to a date, swipe on a phone; Today's "Coming up" without routine | feat | [C](proposals/2026-11-notes-calendar-finances.md#c-a-calendar-you-can-browse) |
 | v1.7.0 | Rejection in the Stage panel and in Log activity, and where applications ended in the Funnel | feat | [R](proposals/2026-11-notes-calendar-finances.md#r-rejection-in-the-stage-panel) |
 | v1.7.0 | Edit a skill's name and layer; delete a skill | feat | [S](proposals/2026-11-notes-calendar-finances.md#s-edit-and-delete-skills) |
