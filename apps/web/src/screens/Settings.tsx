@@ -4,7 +4,7 @@ import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import * as D from '../lib/dates.ts'
 import { followUp, orgOf } from '../lib/rules.ts'
 import { OFFSITE_HELP_URL, offsiteLine } from '../lib/offsite.ts'
-import { LONG_REQUEST_TIMEOUT_MS, fetchServerVersion, postJson, readErrorMessage } from '../lib/api.ts'
+import { LONG_REQUEST_TIMEOUT_MS, postJson, readErrorMessage } from '../lib/api.ts'
 import { APP_VERSION } from '../lib/version.ts'
 import type { Settings as SettingsType, Term } from '../lib/types.ts'
 import { useActions } from '../store/actions.ts'
@@ -51,16 +51,10 @@ export function Settings({ section, onSignOut }: { section?: string; onSignOut: 
   )
 }
 
-/** This device's version of Hop, and a way to catch up when the server has a different one. */
+/** This device's version of Hop; it opens What's new. A newer version on the server is offered on every screen (App.tsx). */
 function VersionNote() {
-  const [server, setServer] = useState<string>()
-  useEffect(() => { void fetchServerVersion().then(setServer) }, [])
-  return (
-    <p className="xs muted settings-version">
-      Hop v{APP_VERSION}
-      {server && server !== APP_VERSION && <>. The server has v{server}. <button className="link-btn" onClick={() => window.location.reload()} type="button">Reload</button></>}
-    </p>
-  )
+  const editors = useEditors()
+  return <p className="xs muted settings-version"><button className="link-btn" onClick={() => editors.whatsNew()} type="button">Hop v{APP_VERSION} · What’s new</button></p>
 }
 
 function Card({ title, desc, children }: { title: string; desc?: ReactNode; children: ReactNode }) {

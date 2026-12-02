@@ -18,10 +18,15 @@ function appVersion() {
   return version
 }
 
+// What's new shows the changelog this copy was built with, so it needs no server and works offline.
+function changelog() {
+  return readFileSync(new URL('../../CHANGELOG.md', import.meta.url), 'utf8')
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  define: { __HOP_VERSION__: JSON.stringify(appVersion()) },
+  define: { __HOP_VERSION__: JSON.stringify(appVersion()), __HOP_CHANGELOG__: JSON.stringify(changelog()) },
   server: {
     proxy: {
       // Keep the browser's Host header so the API's same-origin check sees the page's own origin.

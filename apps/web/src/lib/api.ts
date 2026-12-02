@@ -1,4 +1,4 @@
-import { reportServer } from './server.ts'
+import { reportServer, reportServerVersion } from './server.ts'
 
 export const UNAUTHORIZED_EVENT = 'hop:unauthorized'
 
@@ -42,26 +42,30 @@ export async function apiFetch(input: string, init: RequestInit & { timeoutMs?: 
   return response
 }
 
-/** Ask the server whether it's up. /api/health is never answered from the offline copy. */
-export async function pingServer() {
+let ping: Promise<boolean> | undefined
+
+/**
+ * Ask the server whether it's up, and which version it runs. /api/health is never answered from
+ * the offline copy. Checks asked for while one is under way share it: coming back into view fires
+ * both focus and visibilitychange.
+ */
+export function pingServer() {
+  ping ??= checkHealth().finally(() => { ping = undefined })
+  return ping
+}
+
+async function checkHealth() {
   try {
     const response = await fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(5000) })
     reportServer(response.ok)
+    if (response.ok) {
+      const body = await response.json().catch(() => ({})) as { version?: unknown }
+      if (typeof body.version === 'string') reportServerVersion(body.version)
+    }
     return response.ok
   } catch {
     reportServer(false)
     return false
-  }
-}
-
-/** The version of Hop the server runs, or undefined when it can't be reached. */
-export async function fetchServerVersion() {
-  try {
-    const response = await fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(5000) })
-    const body = await response.json() as { version?: string }
-    return body.version
-  } catch {
-    return undefined
   }
 }
 

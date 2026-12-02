@@ -9,17 +9,7 @@ How it works (details in [Development](DEVELOPMENT.md#versions-and-releases)):
 - Ideas that come up while a version is being built go to the Backlog, unless we agree to pull them into Next.
 - After a release, its items leave this file and the first version under Later becomes Next.
 
-## Next: v1.5.5 (backup health)
-
-The off-site backup could fail every night without anyone noticing. This version stops a stale lock from blocking it and shows in Hop when it fails or falls behind.
-
-| Item | Type | Spec | Status |
-| --- | --- | --- | --- |
-| The off-site backup clears stale restic locks before each run | fix | [B1](proposals/2026-12-backup-health.md#b1-dont-get-stuck-on-a-stale-lock) | Agreed 2026-12-01 |
-| Each off-site run records its result in a status file, without addresses or keys; Hop reads it through `OFFSITE_STATUS_FILE` | fix | [B2](proposals/2026-12-backup-health.md#b2-record-every-off-site-run) | Agreed 2026-12-01 |
-| Settings shows the last off-site copy; Today and notifications warn when it failed, or when there's been no success for 48 hours while Hop has run for 2 hours | fix | [B3](proposals/2026-12-backup-health.md#b3-show-it-in-hop) | Agreed 2026-12-01 |
-
-## Next after it: v1.6.0 (by mid-Dec)
+## Next: v1.6.0 (by mid-Dec)
 
 | Item | Type | Spec | Status |
 | --- | --- | --- | --- |
@@ -27,6 +17,7 @@ The off-site backup could fail every night without anyone noticing. This version
 | Score targets for mock exams | feat | [Türkçe proposal D](proposals/2026-10-turkish-c1-measurement.md#d-score-targets) | Scope to agree |
 | Error log: mistakes by category, recurring ones on Today, Anki export (moved from v1.3.0 on 2026-10-24) | feat | [Türkçe proposal B](proposals/2026-10-turkish-c1-measurement.md#b-error-log) | Scope to agree |
 | Edit and delete checkpoints (title and date), so each checkpoint sits on its real gate week | feat | [K](proposals/2026-11-notes-calendar-finances.md#k-edit-and-delete-checkpoints). Gates need the right dates. | Agreed 2026-11-18 |
+| What's new: the version in Settings opens each release's changes from the changelog; after an update Today says so once; every screen says when the server has a newer version | feat | [W](proposals/2026-12-view-first.md#w-whats-new-inside-hop) | Agreed 2026-12-02 |
 
 ## Later
 
@@ -37,9 +28,13 @@ The off-site backup could fail every night without anyone noticing. This version
 | v1.7.0 | Edit a skill's name and layer; delete a skill | feat | [S](proposals/2026-11-notes-calendar-finances.md#s-edit-and-delete-skills) |
 | v1.7.0 | Skip a habit's day, on habits marked "Can be skipped" | feat | [H](proposals/2026-11-notes-calendar-finances.md#h-skip-a-habit) |
 | v1.7.0 | Finances: make logging stick (a home-screen shortcut, "Anything spent today?", "Last logged", setup checks that matter) | feat | [F1](proposals/2026-11-notes-calendar-finances.md#f1-make-logging-stick). Scope may change after a check of how logging is going. |
+| v1.7.0 | A task opens to read: a panel about the day it was opened from (a repeating task's occurrence, with Done and Skip), Edit as a button | feat | [V1](proposals/2026-12-view-first.md#v1-a-task-opens-to-read) (agreed 2026-12-02) |
+| v1.7.0 | A note opens to read: formatted text, right-to-left lines aligned right, Edit as a button | feat | [V2](proposals/2026-12-view-first.md#v2-a-note-opens-to-read) (agreed 2026-12-02) |
+| v1.7.0 | Applications that go quiet: follow-ups only where wanted, an offer to close as No reply, and a reason (no reply, looked fake, filled) | feat | [Q](proposals/2026-12-view-first.md#q-applications-that-go-quiet), with R (agreed 2026-12-02) |
 | v1.8.0 (February) | Finances: income that varies, the month in dollars, where the money went | feat | [F2](proposals/2026-11-notes-calendar-finances.md#f2-after-three-weeks-of-real-entries). Scoped only after 3 weeks of real entries. |
 | v1.8.0 | Ventures and project editing: Career or Venture, a progress log, a drawer that edits every field (moved from v1.7.0 on 2026-11-18) | feat | [Hop proposal D](proposals/2026-10-hop-improvements.md#d-ventures-and-project-editing) |
 | v1.8.0 | Job sources in Career: career sites to check every few weeks | feat | [Hop proposal E](proposals/2026-10-hop-improvements.md#e-job-sources) |
+| v1.8.0 | Steps by day: a task holds small steps with their own dates, shown in the panel and on the day they belong to | feat | [T](proposals/2026-12-view-first.md#t-steps-by-day) (agreed 2026-12-02) |
 
 ## Backlog
 
@@ -47,7 +42,6 @@ Not assigned to a version. Each one needs a conversation before it moves up.
 
 | Item | Type | Notes |
 | --- | --- | --- |
-| Update notice: when the server has a newer version than this device, say so on every screen, not only in Settings | feat | Settings already shows both versions and a Reload. |
 | Market check: sample job postings and compare them with your skills | feat | [Proposal C](proposals/2026-10-skills-and-branding.md#c-market-check). Waits until you've done one sample by hand. |
 | Portfolio export for nhussein.io | feat | [Proposal D](proposals/2026-10-skills-and-branding.md#d-portfolio-export). Maybe 2027. |
 | Calendar feed (ICS) to subscribe to from a phone's calendar app | feat | |

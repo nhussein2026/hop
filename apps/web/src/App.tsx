@@ -9,7 +9,7 @@ import { navigate, useRoute } from './lib/router.ts'
 import type { Route } from './lib/router.ts'
 import { useEditors } from './editors/editors.tsx'
 import { Icon, Pad } from './components/Icon.tsx'
-import { Banner } from './components/ui.tsx'
+import { Banner, NoticeLine } from './components/ui.tsx'
 import { Calendar } from './screens/Calendar.tsx'
 import { Career } from './screens/Career.tsx'
 import { Goals } from './screens/Goals.tsx'
@@ -27,6 +27,9 @@ import { useHop } from './store/store.ts'
 import type { Sync } from './store/store.ts'
 import { unreadCount } from './lib/notifications.ts'
 import { settingsTitle, useIsPhone } from './lib/layout.ts'
+import { isNewerVersion } from './lib/changelog.ts'
+import { useServerVersion } from './lib/server.ts'
+import { APP_VERSION } from './lib/version.ts'
 
 const NAV: [string, string][] = [['today', 'Today'], ['plan', 'Plan'], ['calendar', 'Calendar'], ['turkish', 'Türkçe'], ['itu', 'İTÜ'], ['goals', 'Goals'], ['career', 'Career'], ['growth', 'Growth'], ['notes', 'Notes'], ['finances', 'Finances'], ['review', 'Review']]
 const SCREENS = new Set([...NAV.map(([key]) => key), 'settings'])
@@ -77,6 +80,9 @@ export default function App({ onSignOut }: { onSignOut: () => Promise<void> }) {
   const status = !online ? 'offline' : !reachable ? 'unreachable' : sync
   const readOnly = status === 'offline' || status === 'unreachable'
   const syncText = SYNC_TEXT[status]
+  const serverVersion = useServerVersion()
+  // Only while the server answers: reloading without it would bring back this same copy.
+  const newer = online && reachable && serverVersion && isNewerVersion(serverVersion, APP_VERSION) ? serverVersion : undefined
 
   useEffect(() => { document.title = `${title} · Hop` }, [title])
 
@@ -158,6 +164,7 @@ export default function App({ onSignOut }: { onSignOut: () => Promise<void> }) {
             {!online && <Banner icon="wifiOff" title="You’re offline." tone="warning">Everything you’ve loaded stays readable. Changes are paused until Hop can reach your server.</Banner>}
             {online && !reachable && <Banner icon="alertCircle" title="Can’t reach your Hop server." tone="warning">Showing what this device loaded last. Changes are paused until the server is back; Hop keeps checking.</Banner>}
             {online && reachable && sync === 'error' && <Banner icon="alertCircle" title="Your last change wasn’t saved." tone="danger">Your data is unchanged on the server. Use Try again in the message below, or redo the change.</Banner>}
+            {newer && <NoticeLine icon="refresh">v{newer} is on the server · <button className="link-btn" onClick={() => window.location.reload()} type="button">Reload</button></NoticeLine>}
           </div>
           <main id="main" key={routeKey} tabIndex={-1}>{body}</main>
         </div>

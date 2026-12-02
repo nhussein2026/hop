@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-02
+
+### Added
+
+- **What's new**: Hop shows what each version changed, newest first, with the version this device runs marked. Open it from the version line in Settings. After an update, Today says "Hop was updated to …" once, with a link to it. It works offline too.
+
+### Changed
+
+- When the server has a newer version of Hop than this device, every screen says so, with a Reload. Before, only Settings did. Hop checks when it opens and when you come back to it.
+
 ## [1.5.5] - 2026-12-01
 
 ### Fixed
@@ -159,7 +169,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - `deploy/update.sh` installs the newest release (the highest `vX.Y.Z` tag) instead of the newest commit on `master`. It refuses to take Hop back to an older release, and after the restart it checks that the new version is the one answering.
 
-[Unreleased]: https://github.com/nhussein2026/hop/compare/v1.5.5...HEAD
+[Unreleased]: https://github.com/nhussein2026/hop/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/nhussein2026/hop/releases/tag/v1.6.0
 [1.5.5]: https://github.com/nhussein2026/hop/releases/tag/v1.5.5
 [1.5.4]: https://github.com/nhussein2026/hop/releases/tag/v1.5.4
 [1.5.3]: https://github.com/nhussein2026/hop/releases/tag/v1.5.3

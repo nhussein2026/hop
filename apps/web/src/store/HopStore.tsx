@@ -154,12 +154,16 @@ export function HopProvider({ children, loading, failed }: { children: ReactNode
     return () => window.clearInterval(timer)
   }, [loadError])
 
+  // The health check also says which version the server runs, so a newer one is offered (App.tsx).
+  useEffect(() => { void pingServer() }, [])
+
   useEffect(() => {
     if (!hasData) return
     const onReturn = () => {
       if (document.visibilityState !== 'visible') return
-      if (!isServerReachable()) void pingServer()
-      else if (Date.now() - loadedAt.current > REFRESH_AFTER_MS) void refresh()
+      const wasReachable = isServerReachable()
+      void pingServer()
+      if (wasReachable && Date.now() - loadedAt.current > REFRESH_AFTER_MS) void refresh()
     }
     document.addEventListener('visibilitychange', onReturn)
     window.addEventListener('focus', onReturn)

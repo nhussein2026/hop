@@ -478,6 +478,17 @@ export function Banner({ tone, icon, title, children, action }: { tone: 'info' |
   )
 }
 
+/** A notice that fits on one line, such as an update, with an optional dismiss. */
+export function NoticeLine({ icon, children, onDismiss }: { icon: string; children: ReactNode; onDismiss?: () => void }) {
+  return (
+    <div className="banner banner-info banner-line" role="status">
+      <Icon name={icon} />
+      <div className="banner-body"><span>{children}</span></div>
+      {onDismiss && <button aria-label="Dismiss" className="icon-btn" onClick={onDismiss} type="button"><Icon className="icon-sm" name="x" /></button>}
+    </div>
+  )
+}
+
 export function DateChip({ date, large }: { date: string; large?: boolean }) {
   const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(`${date}T12:00:00Z`).getUTCDay()]
   return <span className={`date-chip${large ? ' date-chip-lg' : ''}`}><span>{weekday}</span><b className="num">{date.slice(8).replace(/^0/, '')}</b></span>

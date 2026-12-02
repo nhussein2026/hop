@@ -1,6 +1,6 @@
 // Today: "Here is what matters." One next action, then the rest of today's Musts, Shoulds and
 // habits. The side shows what needs a decision soon, then the horizon.
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import * as D from '../lib/dates.ts'
 import { STAGE_LABEL, agenda, agendaLabel, attention, goalHealth, goalProgress, habitDue, habitKept, nextForGoal, orgOf, plural, todayPlan, weekFacts } from '../lib/rules.ts'
 import type { Habit, Task } from '../lib/types.ts'
@@ -8,7 +8,7 @@ import { useActions } from '../store/actions.ts'
 import { useEditors } from '../editors/editors.tsx'
 import { Icon, Pad } from '../components/Icon.tsx'
 import { AttentionList, HabitRow, InlineAdd, TaskRow } from '../components/rows.tsx'
-import { DateChip, Empty, MoneyFigure, ProgressBar } from '../components/ui.tsx'
+import { DateChip, Empty, MoneyFigure, NoticeLine, ProgressBar } from '../components/ui.tsx'
 import { classesOn, nextClass } from '../lib/uni.ts'
 import { isTrackHabit } from '../lib/day.ts'
 import { slotsOn } from '../lib/schedule.ts'
@@ -19,6 +19,7 @@ import { dayProgress, doneSession, minimumOn, planFor } from '../lib/practice.ts
 import { PracticeRow } from './Turkish.tsx'
 import { useHop } from '../store/store.ts'
 import { useToast } from '../components/ui-context.ts'
+import { dismissUpdate, updateToAnnounce } from '../lib/version.ts'
 
 function greeting() {
   const hour = D.hourNow()
@@ -62,6 +63,9 @@ export function Today() {
     : `${D.long(today)}. ${plan.all.length ? `${plural(plan.all.length, 'thing')} planned` : 'Nothing planned yet'}${urgent ? `, ${plural(urgent, 'urgent item')}` : ''}.`
 
   const addToday = (value: string) => actions.tasks.add({ title: value, scheduledDate: today }, 'Added to today')
+  // After an update, one line says so until it's dismissed or opened.
+  const [update, setUpdate] = useState(updateToAnnounce)
+  const endUpdate = () => { dismissUpdate(); setUpdate(null) }
 
   return (
     <div className="page">
@@ -78,6 +82,8 @@ export function Today() {
           </dl>
         )}
       </header>
+
+      {update && <NoticeLine icon="sparkle" onDismiss={endUpdate}>Hop was updated to v{update} · <button className="link-btn" onClick={() => { endUpdate(); editors.whatsNew() }} type="button">What’s new</button></NoticeLine>}
 
       {fresh ? <FirstRun onAdd={addToday} /> : (
         <div className="split today-split">

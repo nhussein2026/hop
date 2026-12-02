@@ -1,13 +1,16 @@
-// App-wide dialogs: quick add, search, notifications, reflections and the phone "More" sheet.
-import { useEffect, useMemo, useRef, useState } from 'react'
+// App-wide dialogs: quick add, search, notifications, reflections, the phone "More" sheet and What's new.
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import * as D from '../lib/dates.ts'
+import { parseChangelog } from '../lib/changelog.ts'
+import type { ChangeItem, Inline, Release } from '../lib/changelog.ts'
+import { APP_VERSION, CHANGELOG } from '../lib/version.ts'
 import { search } from '../lib/rules.ts'
 import type { AttentionItem, SearchResult } from '../lib/rules.ts'
 import { navigate } from '../lib/router.ts'
 import type { Reflection } from '../lib/types.ts'
 import { useActions } from '../store/actions.ts'
 import { Icon, Pad } from '../components/Icon.tsx'
-import { Dialog, Field, FieldError, Segmented, SubmitButton } from '../components/ui.tsx'
+import { Badge, Dialog, Field, FieldError, Segmented, SubmitButton } from '../components/ui.tsx'
 import { notificationsFor } from '../lib/notifications.ts'
 import { useHop } from '../store/store.ts'
 import { closeDialog, focusFirstInvalid, formText } from '../components/ui-context.ts'
@@ -226,4 +229,49 @@ export function MoreSheet({ close, counts, extra }: { close: () => void; counts:
       </nav>
     </Dialog>
   )
+}
+
+/* ---- What's new ---------------------------------------------------------------------------------- */
+let releases: Release[] | undefined
+/** The changelog bundled with this copy, parsed the first time What's new opens. */
+const bundledReleases = () => releases ??= parseChangelog(CHANGELOG)
+
+/** Every release in the changelog, newest first, with the one this device runs marked. */
+export function WhatsNew({ close }: { close: () => void }) {
+  const list = bundledReleases()
+  return (
+    <Dialog className="drawer" desc={`This device runs Hop v${APP_VERSION}.`} foot={false} onClose={close} title="What’s new">
+      {list.length ? list.map((release) => (
+        <section aria-labelledby={`release-${release.version}`} className="release" key={release.version}>
+          <div className="release-head">
+            <h3 id={`release-${release.version}`}>v{release.version}</h3>
+            {release.date && <span className="small muted">{D.short(release.date)} {release.date.slice(0, 4)}</span>}
+            {release.version === APP_VERSION && <Badge tone="primary">This device</Badge>}
+          </div>
+          {release.sections.map((section, index) => (
+            <div className="release-section" key={index}>
+              {section.title && <h4 className="group-label">{section.title}</h4>}
+              <ChangeList items={section.items} />
+            </div>
+          ))}
+        </section>
+      )) : <div className="empty"><Pad size={28} /><h3>No releases listed</h3><p>This copy of Hop was built without a changelog.</p></div>}
+    </Dialog>
+  )
+}
+
+function ChangeList({ items }: { items: ChangeItem[] }) {
+  return (
+    <ul className="release-list">
+      {items.map((item, index) => <li key={index}><InlineText runs={item.text} />{item.children.length > 0 && <ChangeList items={item.children} />}</li>)}
+    </ul>
+  )
+}
+
+/** Changelog text as React elements, never as HTML. */
+function InlineText({ runs }: { runs: Inline[] }) {
+  return runs.map((run, index) => {
+    const text = run.code ? <code>{run.text}</code> : run.text
+    return run.strong ? <strong key={index}>{text}</strong> : <Fragment key={index}>{text}</Fragment>
+  })
 }

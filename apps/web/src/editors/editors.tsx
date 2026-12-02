@@ -4,7 +4,7 @@ import * as D from '../lib/dates.ts'
 import type { FixedCost } from '../lib/money.ts'
 import type { Account, Assessment, Book, BookLoan, Contact, Event, Find, LanguageCheck, PracticeActivity, PracticeArea, PracticeSession, PracticeTest, Course, Evidence, Goal, Habit, Idea, IncomeSource, Bill, MoneyEntry, Opportunity, OpportunityStage, Pin, Pot, PotKind, Program, Project, Resource, ResourceKind, Resume, Skill, Task, Term, Wallet } from '../lib/types.ts'
 import { CloseOpportunity, ContactDrawer, ContactEditor, LogActivity, OpportunityEditor, ResumeEditor } from './career.tsx'
-import { MoreSheet, Notifications, QuickAdd, ReflectionEditor, Search } from './global.tsx'
+import { MoreSheet, Notifications, QuickAdd, ReflectionEditor, Search, WhatsNew } from './global.tsx'
 import type { AddKind } from './global.tsx'
 import { EvidenceEditor, MilestoneEditor, ProjectDrawer, ProjectEditor, SkillDrawer, SkillEditor } from './growth.tsx'
 import type { EvidenceDefaults } from './growth.tsx'
@@ -90,6 +90,7 @@ export function useEditors() {
       languageCheck: (check?: LanguageCheck | null) => open((close) => <CheckEditor check={check} close={close} />),
       search: () => open((close) => <Search close={close} />),
       notifications: () => open((close) => <Notifications close={close} />),
+      whatsNew: () => open((close) => <WhatsNew close={close} />),
       more: (counts: Record<string, number> = {}, extra?: 'itu' | 'turkish') => open((close) => <MoreSheet close={close} counts={counts} extra={extra} />),
       add: (kind?: AddKind) => {
         if (kind) return switchTo(kind)

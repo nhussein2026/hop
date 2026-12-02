@@ -809,6 +809,10 @@ kbd {
 .banner-danger .icon { color: var(--danger); }
 .banner-success { background: var(--success-soft); color: var(--text); border-color: color-mix(in srgb, var(--success) 25%, transparent); }
 .banner-success .icon { color: var(--success); }
+/* One line, with an optional dismiss button that doesn't make it taller. */
+.banner-line { align-items: center; padding-block: var(--s-2); }
+.banner-line .icon { margin-top: 0; }
+.banner-line .icon-btn { width: 28px; height: 28px; margin: -4px -8px -4px 0; }
 
 /* ---- Dialog (native <dialog>) ------------------------------------------------ */
 dialog {

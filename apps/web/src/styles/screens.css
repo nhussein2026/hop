@@ -768,6 +768,8 @@ legend { padding: 0; margin-bottom: 6px; }
 .settings-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--s-8); align-items: start; }
 .settings-nav { display: grid; gap: 2px; position: sticky; top: 80px; }
 .settings-version { margin-top: var(--s-4); padding-inline: var(--s-3); }
+/* Small print that opens What's new: underlined, in the muted colour around it. */
+.settings-version .link-btn { color: inherit; font-weight: inherit; text-align: left; text-decoration-color: var(--border-strong); }
 .settings-body { display: grid; gap: var(--s-5); max-width: 720px; }
 .settings-card { display: grid; gap: var(--s-4); }
 .settings-card-head { display: grid; gap: 4px; }
@@ -933,3 +935,13 @@ dialog.search-dialog { width: min(640px, calc(100vw - 32px)); margin-top: 12vh; 
 .check-history { margin-top: 12px; }
 .check-history summary { cursor: pointer; color: var(--text-muted); }
 .check-history .rows { margin-top: 8px; }
+
+/* ---- What's new ------------------------------------------------------------------ */
+.release { display: grid; gap: var(--s-3); }
+.release + .release { margin-top: var(--s-6); padding-top: var(--s-6); border-top: 1px solid var(--border); }
+.release-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.release-head h3 { font-size: var(--fs-md); }
+.release-section { display: grid; gap: var(--s-2); }
+.release-list { display: grid; gap: var(--s-2); padding-left: 1.25em; list-style: disc; font-size: var(--fs-sm); line-height: var(--lh-read); }
+.release-list .release-list { margin-top: var(--s-2); list-style: circle; }
+.release-list li::marker { color: var(--text-faint); }
