@@ -50,7 +50,7 @@ export function ResourceRow({ resource: r, hideCourse, menu = true }: { resource
       {menu && (
         <div className="row-actions">
           <Menu items={[
-            { label: r.kind === 'note' ? 'Edit note' : 'Edit', icon: 'edit', onSelect: () => editors.editResource(r) },
+            { label: r.kind === 'note' ? 'Edit note' : 'Edit', icon: 'edit', onSelect: () => editors.editResource(r, true) },
             ...(r.file ? [{ label: 'Download file', icon: 'download', onSelect: () => { window.location.href = `${fileHref(r)}?download=1` } }] : []),
             { label: 'Move to course…', icon: 'school', onSelect: () => editors.moveResource(r) },
             '-',

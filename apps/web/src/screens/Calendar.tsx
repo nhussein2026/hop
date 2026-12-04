@@ -198,7 +198,7 @@ function DayPanel({ date, items, today }: { date: string; items: AgendaItem[]; t
   const open = items.filter((item) => !finished(item))
   const done = items.filter(finished)
   const row = (item: AgendaItem) => (item.kind === 'task'
-    ? <TaskRow key={item.ref.id} task={item.ref} />
+    ? <TaskRow date={date} key={item.ref.id} task={item.ref} />
     : item.kind === 'work'
       ? <WorkRow date={item.date} end={item.end} key={`work-${item.ref.id}-${item.date}-${item.time}`} start={item.time} state={item.state} task={item.ref} />
       : <AgendaRow item={item} key={`${item.kind}-${item.ref.id}-${item.date}-${item.time ?? ''}`} />)

@@ -844,7 +844,9 @@ dialog[open] { animation: rise 180ms var(--ease); }
   gap: var(--s-3);
   padding: var(--s-5) var(--s-5) var(--s-3);
 }
-.dialog-head h2 { font-size: var(--fs-lg); }
+.dialog-head h2 { font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.dialog-title-lead { display: flex; align-items: flex-start; gap: var(--s-3); min-width: 0; }
+.dialog-title-lead > .check, .dialog-title-lead > .type-tile { flex: none; margin-top: 1px; }
 .dialog-head p { margin-top: 4px; color: var(--text-muted); font-size: var(--fs-sm); }
 .dialog-body {
   padding: var(--s-2) var(--s-5) var(--s-5);
@@ -875,6 +877,18 @@ dialog.drawer {
 dialog.drawer[open] { animation: slide-in 200ms var(--ease); }
 @keyframes slide-in { from { transform: translateX(24px); opacity: 0; } }
 dialog.drawer .dialog-inner { height: 100%; }
+
+/* ---- Reading: a note's body or a task's description --------------------------------- */
+.read-text { display: grid; gap: var(--s-3); max-width: 68ch; font-size: var(--fs-base); line-height: var(--lh-read); overflow-wrap: anywhere; }
+.read-text-lg { font-size: var(--fs-md); }
+.read-text ul { list-style: disc; }
+.read-text ol { list-style: decimal; }
+/* Room for the marker on both sides: a right-to-left item puts it on the right. */
+.read-text ul, .read-text ol { display: grid; gap: var(--s-1); padding-inline: 1.4em; }
+.read-text li::marker { color: var(--text-faint); }
+.read-line { display: block; }
+/* A panel to read takes focus itself when it opens, not a field or a button. */
+.read-panel:focus { outline: none; }
 
 /* ---- Menu (dropdown) ---------------------------------------------------------- */
 .menu-wrap { position: relative; }

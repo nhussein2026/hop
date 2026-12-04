@@ -5,19 +5,21 @@ import * as D from '../lib/dates.ts'
 import { slotsLabel, slotsOn } from '../lib/schedule.ts'
 import { STAGE_LABEL, STAGES, agendaHref, agendaLabel, daysLabel, habitAmount, habitDue, habitState, habitUnits, habitWeek, isRepeating, plural, targetOn, workBetween, isClosed, nextEvent, oppHealth, orgOf, placeOf, rank } from '../lib/rules.ts'
 import type { AgendaItem, AttentionItem, WorkState } from '../lib/rules.ts'
-import type { Habit, Opportunity, Task } from '../lib/types.ts'
+import type { Habit, Milestone, Opportunity, Task } from '../lib/types.ts'
 import { navigate } from '../lib/router.ts'
 import { useActions } from '../store/actions.ts'
 import { useEditors } from '../editors/editors.tsx'
 import { Icon } from './Icon.tsx'
+import { useConfirm } from './confirm.tsx'
 import { Badge, Menu } from './ui.tsx'
 import { useHop } from '../store/store.ts'
 import { useToast } from './ui-context.ts'
 import { AGENDA_META } from '../lib/labels.ts'
 
-type TaskRowOptions = { showMust?: boolean; showDate?: boolean; hideGoal?: boolean; menu?: boolean }
+/** `date`: the day the list is about (Today, a Calendar day), so the task's panel opens on it. */
+type TaskRowOptions = { showMust?: boolean; showDate?: boolean; hideGoal?: boolean; menu?: boolean; date?: string }
 
-export function TaskRow({ task, showMust, showDate, hideGoal, menu = true }: { task: Task } & TaskRowOptions) {
+export function TaskRow({ task, showMust, showDate, hideGoal, menu = true, date }: { task: Task } & TaskRowOptions) {
   const { data } = useHop()
   const actions = useActions()
   const editors = useEditors()
@@ -60,7 +62,7 @@ export function TaskRow({ task, showMust, showDate, hideGoal, menu = true }: { t
       <div className={`row row-link${task.status === 'completed' ? ' is-done' : ''}`}>
         <span aria-hidden="true" className="type-tile"><Icon name="refresh" /></span>
         <div className="row-main">
-          <button className="row-open" onClick={() => editors.task(task)} type="button">{task.title}</button>
+          <button className="row-open" onClick={() => editors.taskPanel(task, date)} type="button">{task.title}</button>
           <div className="row-meta">
             <span className="num">{slotsLabel(task.repeat!)}</span>
             {task.status === 'completed' ? <span><Icon name="check" />Finished</span> : sofar.length > 0 && <span className="num">{sofar.filter((o) => o.state === 'done').length} of {sofar.length} done this week</span>}
@@ -87,7 +89,7 @@ export function TaskRow({ task, showMust, showDate, hideGoal, menu = true }: { t
     <div className={`row row-link${task.status === 'completed' ? ' is-done' : ''}`}>
       <button aria-checked={done} aria-label={`${task.status === 'completed' ? 'Mark as not done' : 'Complete'}: ${task.title}`} className={`check${justDone ? ' just-done' : ''}`} onClick={() => void toggle()} role="checkbox" type="button"><Icon name="check" /></button>
       <div className="row-main">
-        <button className="row-open" onClick={() => editors.task(task)} type="button">{task.title}</button>
+        <button className="row-open" onClick={() => editors.taskPanel(task, date)} type="button">{task.title}</button>
         {meta.length > 0 && <div className="row-meta">{meta}</div>}
       </div>
       {menu && (
@@ -233,6 +235,31 @@ export function AttentionList({ items, max }: { items: AttentionItem[]; max?: nu
   )
 }
 
+/**
+ * A milestone's ⋯ actions on a goal's page, or a checkpoint's on the language track: change its
+ * title and date, reopen it once reached, or delete it.
+ */
+export function MilestoneMenu({ milestone: m, noun = 'milestone' }: { milestone: Milestone; noun?: 'milestone' | 'checkpoint' }) {
+  const editors = useEditors()
+  const actions = useActions()
+  const confirm = useConfirm()
+  const Noun = noun === 'checkpoint' ? 'Checkpoint' : 'Milestone'
+
+  async function remove() {
+    const ok = await confirm({ title: `Delete this ${noun}?`, body: `“${m.title}” leaves the goal${m.done ? '' : ' and the calendar'}. This can’t be undone.`, confirmLabel: 'Delete', tone: 'danger' })
+    if (ok) void actions.milestones.remove(m, `${Noun} deleted`)
+  }
+
+  return (
+    <Menu items={[
+      { label: `Edit ${noun}`, icon: 'edit', onSelect: () => editors.editMilestone(m, noun) },
+      ...(m.done ? [{ label: 'Reopen', icon: 'refresh', onSelect: () => void actions.milestones.reopen(m) }] : []),
+      '-',
+      { label: `Delete ${noun}`, icon: 'trash', onSelect: () => void remove(), danger: true },
+    ]} label={`Actions for ${m.title}`} />
+  )
+}
+
 /** An inline "add" form at the end of a list: type, press Enter. */
 export function InlineAdd({ id, label, placeholder, onAdd, maxLength = 200, large, primary, emptyMessage }: {
   id: string
@@ -285,7 +312,7 @@ export function WorkRow({ task, date, start, end, state }: { task: Task; date: s
     <div className={`row row-link work-row${done ? ' is-done' : ''}${state === 'skipped' ? ' is-skipped' : ''}`}>
       <button aria-checked={done} aria-label={`${done ? 'Mark as not done' : 'Done'}: ${task.title}, ${D.withDay(date)}`} className="check" onClick={() => void (done ? actions.work.untick(task, date) : actions.work.tick(task, date))} role="checkbox" type="button"><Icon name="check" /></button>
       <div className="row-main">
-        <button className="row-open" onClick={() => editors.task(task)} type="button">{task.title}</button>
+        <button className="row-open" onClick={() => editors.taskPanel(task, date)} type="button">{task.title}</button>
         <div className="row-meta">
           <span className="num">{start}–{end}</span>
           {state === 'skipped' && <span>Skipped</span>}

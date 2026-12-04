@@ -7,15 +7,17 @@ Written 2026-11-18. Sources: a list of requests kept in Hop's own Notes, and pro
 | # | Change | From | Version | Size |
 | --- | --- | --- | --- | --- |
 | P | [Four bugs](#p-v153-four-bugs): event type, moving an application back, hidden calendar items, deleting a wish | Found while using v1.5.0 | **v1.5.3**, right after the public mirror (v1.5.1) and the README (v1.5.2) | Small |
-| K | [Edit and delete checkpoints](#k-edit-and-delete-checkpoints) | Language track | **v1.6.0**, with Gates | Small |
-| C | [Calendar you can browse](#c-a-calendar-you-can-browse): routine out of the way, filters that combine, events in search | Notes | **v1.7.0** | Medium |
-| R | [Rejection in the Stage panel](#r-rejection-in-the-stage-panel) | Notes | **v1.7.0** | Small |
-| S | [Edit and delete skills](#s-edit-and-delete-skills) | Notes | **v1.7.0** | Small |
-| H | [Skip a habit, for habits that allow it](#h-skip-a-habit) | Notes | **v1.7.0** | Medium (migration) |
-| F1 | [Finances: make logging stick](#f1-make-logging-stick) | Using Finances | **v1.7.0** | Small |
-| F2 | [Finances: varying income, the month in dollars, trends](#f2-after-three-weeks-of-real-entries) | Using Finances | v1.8.0, only after 3 weeks of real entries | Medium |
+| K | [Edit and delete checkpoints](#k-edit-and-delete-checkpoints) | Language track | **v1.7.0** | Small |
+| C | [Calendar you can browse](#c-a-calendar-you-can-browse): routine out of the way, filters that combine, events in search | Notes | **v1.8.0** | Medium |
+| R | [Rejection in the Stage panel](#r-rejection-in-the-stage-panel) | Notes | **v1.8.0** | Small |
+| S | [Edit and delete skills](#s-edit-and-delete-skills) | Notes | **v1.8.0** | Small |
+| H | [Skip a habit, for habits that allow it](#h-skip-a-habit) | Notes | **v1.8.0** | Medium (migration) |
+| F1 | [Finances: make logging stick](#f1-make-logging-stick) | Using Finances | **v1.8.0** | Small |
+| F2 | [Finances: varying income, the month in dollars, trends](#f2-after-three-weeks-of-real-entries) | Using Finances | v1.9.0, only after 3 weeks of real entries | Medium |
 
 Ventures and Job sources moved from v1.7.0 to v1.8.0, next to F2.
+
+**Re-planned 2026-12-02:** v1.6.0 shipped What's new only. K became v1.7.0; Gates waits in the Backlog until its targets are agreed. The January items moved from v1.7.0 to v1.8.0, and the February ones (F2, Ventures, Job sources) from v1.8.0 to v1.9.0. The decisions below keep their original version numbers.
 
 ## P. v1.5.3: Four Bugs
 
@@ -63,7 +65,7 @@ The ⋯ menu of an open pot has no Delete; you have to "Don't want it any more" 
 
 The language track shows the goal's milestones as checkpoints, but a milestone can only be added and passed: its date and title can't be changed, and it can't be deleted. Hop computes the checkpoint dates when the track is set up, and a learner's real gates (a course's end, a test date) often fall on other weeks.
 
-This belongs in v1.6.0 because [Gates](2026-10-turkish-c1-measurement.md#gates) show each checkpoint's targets on its date. Gates on the wrong dates would be worse than no gates.
+This belongs in v1.7.0 because [Gates](2026-10-turkish-c1-measurement.md#gates) show each checkpoint's targets on its date. Gates on the wrong dates would be worse than no gates.
 
 - Each checkpoint (and every milestone on a goal's page) gets Edit: title and date. Delete with confirmation. A passed one can be reopened.
 - Acceptance: you can move the B1 checkpoint to another date from the Türkçe page, and Calendar, Goals and Today follow.
@@ -134,7 +136,7 @@ A Skip on every habit would be a mistake. Hop's habits follow "never zero twice"
 Finances shipped in v1.5.0. Its whole loop rests on one habit: log a purchase, see what's safe to spend. If entries aren't logged, income isn't linked to a wallet and there's no exchange rate for a currency in use, every total is wrong, and charts or trends would be built on an empty ledger. So the order is:
 
 1. **Set-up, no code:** income linked to its wallet, each wallet matched to its real balance, the month's rate for each currency in use, a budget on the categories that matter.
-2. **F1 in v1.7.0**: the small changes that make logging a habit.
+2. **F1 in v1.8.0**: the small changes that make logging a habit.
 3. **F2 after 3 weeks of real entries**: built from what actually got in the way.
 
 ### F1. Make Logging Stick

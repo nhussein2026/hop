@@ -111,7 +111,7 @@ function BlockTitle({ block }: { block: DayBlock }) {
   const today = D.today()
   const open = block.kind === 'class' ? () => navigate(`#/itu/courses/${block.course.id}`)
     : block.kind === 'event' ? () => (block.event.opportunityId ? navigate(`#/career/${block.event.opportunityId}`) : editors.editEvent(block.event, today))
-      : block.kind === 'work' ? () => editors.task(block.task)
+      : block.kind === 'work' ? () => editors.taskPanel(block.task, today)
         : isTrackHabit(block.habit, data) ? () => navigate('#/turkish') : () => editors.habit(block.habit)
   return <button className="row-open day-title" onClick={open} type="button">{block.title}</button>
 }

@@ -2,13 +2,13 @@
 import { useMemo } from 'react'
 import * as D from '../lib/dates.ts'
 import type { FixedCost } from '../lib/money.ts'
-import type { Account, Assessment, Book, BookLoan, Contact, Event, Find, LanguageCheck, PracticeActivity, PracticeArea, PracticeSession, PracticeTest, Course, Evidence, Goal, Habit, Idea, IncomeSource, Bill, MoneyEntry, Opportunity, OpportunityStage, Pin, Pot, PotKind, Program, Project, Resource, ResourceKind, Resume, Skill, Task, Term, Wallet } from '../lib/types.ts'
+import type { Account, Assessment, Book, BookLoan, Contact, Event, Find, LanguageCheck, PracticeActivity, PracticeArea, PracticeSession, PracticeTest, Course, Evidence, Goal, Habit, Idea, IncomeSource, Bill, MoneyEntry, Milestone, Opportunity, OpportunityStage, Pin, Pot, PotKind, Program, Project, Resource, ResourceKind, Resume, Skill, Task, Term, Wallet } from '../lib/types.ts'
 import { CloseOpportunity, ContactDrawer, ContactEditor, LogActivity, OpportunityEditor, ResumeEditor } from './career.tsx'
 import { MoreSheet, Notifications, QuickAdd, ReflectionEditor, Search, WhatsNew } from './global.tsx'
 import type { AddKind } from './global.tsx'
 import { EvidenceEditor, MilestoneEditor, ProjectDrawer, ProjectEditor, SkillDrawer, SkillEditor } from './growth.tsx'
 import type { EvidenceDefaults } from './growth.tsx'
-import { EventEditor, GoalEditor, HabitEditor, LogHabit, TaskEditor } from './planning.tsx'
+import { EventEditor, GoalEditor, HabitEditor, LogHabit, TaskEditor, TaskPanel } from './planning.tsx'
 import { FindEditor } from './radar.tsx'
 import { AccountEditor, NoteEditor } from './notes.tsx'
 import { BillEditor, BudgetsEditor, BuyWish, EntryEditor, IncomeEditor, LogSpending, MatchBalance, PayCost, PotEditor, PutAside, RatesEditor, ReceiveIncome, TransferEditor, WalletEditor } from './money.tsx'
@@ -23,7 +23,10 @@ export function useEditors() {
 
   return useMemo(() => {
     const editors = {
+      /** The task form: a new task, or an existing one from ⋯ → Edit. */
       task: (task?: Task | null, defaults?: Partial<Task>) => open((close) => <TaskEditor close={close} defaults={defaults} task={task} />),
+      /** A task to read; `date` is the day it was opened from. */
+      taskPanel: (task: Task, date?: string) => open((close) => <TaskPanel close={close} date={date} task={task} />),
       habit: (habit?: Habit | null) => open((close) => <HabitEditor close={close} habit={habit} />),
       logHabit: (habit: Habit) => open((close) => <LogHabit close={close} habit={habit} />),
       goal: (goal?: Goal | null) => open((close) => <GoalEditor close={close} goal={goal} />),
@@ -42,6 +45,7 @@ export function useEditors() {
       evidence: (defaults: EvidenceDefaults = {}) => open((close) => <EvidenceEditor close={close} defaults={defaults} />),
       editEvidence: (evidence: Evidence) => open((close) => <EvidenceEditor close={close} evidence={evidence} />),
       milestone: (goalId?: string) => open((close) => <MilestoneEditor close={close} goalId={goalId} />),
+      editMilestone: (milestone: Milestone, noun?: 'milestone' | 'checkpoint') => open((close) => <MilestoneEditor close={close} milestone={milestone} noun={noun} />),
       reflection: (date = D.today()) => open((close) => <ReflectionEditor close={close} date={date} />),
       term: (term?: Term | null) => open((close) => <TermEditor close={close} term={term} />),
       course: (course?: Course | null) => open((close) => <CourseEditor close={close} course={course} />),
@@ -49,7 +53,8 @@ export function useEditors() {
       assessment: (course?: Course | null, item?: Assessment | null) => open((close) => <AssessmentEditor close={close} course={course} item={item} />),
       playbook: (contact: Contact) => open((close) => <PlaybookEditor close={close} contact={contact} />),
       resource: (defaults: { kind?: ResourceKind; courseId?: string; title?: string; url?: string; topics?: string[] } = {}) => open((close) => <ResourceEditor close={close} defaults={defaults} />),
-      editResource: (resource: Resource) => open((close) => (resource.kind === 'note' ? <NoteDrawer close={close} resource={resource} /> : <ResourceEditor close={close} resource={resource} />)),
+      /** A note opens to read, or straight to its form with `edit`; other library items open their form. */
+      editResource: (resource: Resource, edit = false) => open((close) => (resource.kind === 'note' ? <NoteDrawer close={close} editing={edit} resource={resource} /> : <ResourceEditor close={close} resource={resource} />)),
       moveResource: (resource: Resource) => open((close) => <MoveResource close={close} resource={resource} />),
       idea: (defaults: Partial<Idea> = {}) => open((close) => <IdeaEditor close={close} defaults={defaults} />),
       ideaDrawer: (idea: Idea) => open((close) => <IdeaDrawer close={close} idea={idea} />),

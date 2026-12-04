@@ -8,33 +8,32 @@ How it works (details in [Development](DEVELOPMENT.md#versions-and-releases)):
 - A request is discussed first. It gets a type, a scope, acceptance criteria and a version, and only then lands here.
 - Ideas that come up while a version is being built go to the Backlog, unless we agree to pull them into Next.
 - After a release, its items leave this file and the first version under Later becomes Next.
+- Versions set the order, not dates. The next one starts as soon as the one before it is released.
 
-## Next: v1.6.0 (by mid-Dec)
+## Next: v1.7.0
+
+What's agreed and ready to build: checkpoints on their real dates, and tasks and notes that open to read before they're edited (re-planned 2026-12-02).
 
 | Item | Type | Spec | Status |
 | --- | --- | --- | --- |
-| Gates: each checkpoint's targets with ✓/✗, and a confirmation before passing with unmet targets | feat | [Türkçe proposal A](proposals/2026-10-turkish-c1-measurement.md#gates) | Scope to agree |
-| Score targets for mock exams | feat | [Türkçe proposal D](proposals/2026-10-turkish-c1-measurement.md#d-score-targets) | Scope to agree |
-| Error log: mistakes by category, recurring ones on Today, Anki export (moved from v1.3.0 on 2026-10-24) | feat | [Türkçe proposal B](proposals/2026-10-turkish-c1-measurement.md#b-error-log) | Scope to agree |
 | Edit and delete checkpoints (title and date), so each checkpoint sits on its real gate week | feat | [K](proposals/2026-11-notes-calendar-finances.md#k-edit-and-delete-checkpoints). Gates need the right dates. | Agreed 2026-11-18 |
-| What's new: the version in Settings opens each release's changes from the changelog; after an update Today says so once; every screen says when the server has a newer version | feat | [W](proposals/2026-12-view-first.md#w-whats-new-inside-hop) | Agreed 2026-12-02 |
+| A task opens to read: a panel about the day it was opened from (a repeating task's occurrence, with Done and Skip), Edit as a button | feat | [V1](proposals/2026-12-view-first.md#v1-a-task-opens-to-read) | Agreed 2026-12-02 |
+| A note opens to read: formatted text, right-to-left lines aligned right, Edit as a button | feat | [V2](proposals/2026-12-view-first.md#v2-a-note-opens-to-read) | Agreed 2026-12-02 |
 
 ## Later
 
 | Version | Item | Type | Spec |
 | --- | --- | --- | --- |
-| v1.7.0 (January) | A calendar you can browse: routine hidden by default, filters that combine, events in search, jump to a date, swipe on a phone; Today's "Coming up" without routine | feat | [C](proposals/2026-11-notes-calendar-finances.md#c-a-calendar-you-can-browse) |
-| v1.7.0 | Rejection in the Stage panel and in Log activity, and where applications ended in the Funnel | feat | [R](proposals/2026-11-notes-calendar-finances.md#r-rejection-in-the-stage-panel) |
-| v1.7.0 | Edit a skill's name and layer; delete a skill | feat | [S](proposals/2026-11-notes-calendar-finances.md#s-edit-and-delete-skills) |
-| v1.7.0 | Skip a habit's day, on habits marked "Can be skipped" | feat | [H](proposals/2026-11-notes-calendar-finances.md#h-skip-a-habit) |
-| v1.7.0 | Finances: make logging stick (a home-screen shortcut, "Anything spent today?", "Last logged", setup checks that matter) | feat | [F1](proposals/2026-11-notes-calendar-finances.md#f1-make-logging-stick). Scope may change after a check of how logging is going. |
-| v1.7.0 | A task opens to read: a panel about the day it was opened from (a repeating task's occurrence, with Done and Skip), Edit as a button | feat | [V1](proposals/2026-12-view-first.md#v1-a-task-opens-to-read) (agreed 2026-12-02) |
-| v1.7.0 | A note opens to read: formatted text, right-to-left lines aligned right, Edit as a button | feat | [V2](proposals/2026-12-view-first.md#v2-a-note-opens-to-read) (agreed 2026-12-02) |
-| v1.7.0 | Applications that go quiet: follow-ups only where wanted, an offer to close as No reply, and a reason (no reply, looked fake, filled) | feat | [Q](proposals/2026-12-view-first.md#q-applications-that-go-quiet), with R (agreed 2026-12-02) |
-| v1.8.0 (February) | Finances: income that varies, the month in dollars, where the money went | feat | [F2](proposals/2026-11-notes-calendar-finances.md#f2-after-three-weeks-of-real-entries). Scoped only after 3 weeks of real entries. |
-| v1.8.0 | Ventures and project editing: Career or Venture, a progress log, a drawer that edits every field (moved from v1.7.0 on 2026-11-18) | feat | [Hop proposal D](proposals/2026-10-hop-improvements.md#d-ventures-and-project-editing) |
-| v1.8.0 | Job sources in Career: career sites to check every few weeks | feat | [Hop proposal E](proposals/2026-10-hop-improvements.md#e-job-sources) |
-| v1.8.0 | Steps by day: a task holds small steps with their own dates, shown in the panel and on the day they belong to | feat | [T](proposals/2026-12-view-first.md#t-steps-by-day) (agreed 2026-12-02) |
+| v1.8.0 | A calendar you can browse: routine hidden by default, filters that combine, events in search, jump to a date, swipe on a phone; Today's "Coming up" without routine | feat | [C](proposals/2026-11-notes-calendar-finances.md#c-a-calendar-you-can-browse) |
+| v1.8.0 | Rejection in the Stage panel and in Log activity, and where applications ended in the Funnel | feat | [R](proposals/2026-11-notes-calendar-finances.md#r-rejection-in-the-stage-panel) |
+| v1.8.0 | Edit a skill's name and layer; delete a skill | feat | [S](proposals/2026-11-notes-calendar-finances.md#s-edit-and-delete-skills) |
+| v1.8.0 | Skip a habit's day, on habits marked "Can be skipped" | feat | [H](proposals/2026-11-notes-calendar-finances.md#h-skip-a-habit) |
+| v1.8.0 | Finances: make logging stick (a home-screen shortcut, "Anything spent today?", "Last logged", setup checks that matter) | feat | [F1](proposals/2026-11-notes-calendar-finances.md#f1-make-logging-stick). Scope may change after a check of how logging is going. |
+| v1.8.0 | Applications that go quiet: follow-ups only where wanted, an offer to close as No reply, and a reason (no reply, looked fake, filled) | feat | [Q](proposals/2026-12-view-first.md#q-applications-that-go-quiet), with R (agreed 2026-12-02) |
+| v1.9.0 | Finances: income that varies, the month in dollars, where the money went | feat | [F2](proposals/2026-11-notes-calendar-finances.md#f2-after-three-weeks-of-real-entries). Scoped only after 3 weeks of real entries. |
+| v1.9.0 | Ventures and project editing: Career or Venture, a progress log, a drawer that edits every field (moved from v1.7.0 on 2026-11-18) | feat | [Hop proposal D](proposals/2026-10-hop-improvements.md#d-ventures-and-project-editing) |
+| v1.9.0 | Job sources in Career: career sites to check every few weeks | feat | [Hop proposal E](proposals/2026-10-hop-improvements.md#e-job-sources) |
+| v1.9.0 | Steps by day: a task holds small steps with their own dates, shown in the panel and on the day they belong to | feat | [T](proposals/2026-12-view-first.md#t-steps-by-day) (agreed 2026-12-02) |
 
 ## Backlog
 
@@ -42,6 +41,9 @@ Not assigned to a version. Each one needs a conversation before it moves up.
 
 | Item | Type | Notes |
 | --- | --- | --- |
+| Gates: each checkpoint's targets with ✓/✗, and a confirmation before passing with unmet targets | feat | [Türkçe proposal A](proposals/2026-10-turkish-c1-measurement.md#gates). Moved out of v1.7.0 on 2026-12-02 so it doesn't hold the rest back; it gets its own version once its targets are agreed. Needs checkpoint editing (v1.7.0) first. |
+| Score targets for mock exams | feat | [Türkçe proposal D](proposals/2026-10-turkish-c1-measurement.md#d-score-targets). Moved from v1.6.0 on 2026-12-02; its scope still needs agreeing. |
+| Error log: mistakes by category, recurring ones on Today, Anki export | feat | [Türkçe proposal B](proposals/2026-10-turkish-c1-measurement.md#b-error-log). Moved from v1.6.0 on 2026-12-02; its scope still needs agreeing. |
 | Market check: sample job postings and compare them with your skills | feat | [Proposal C](proposals/2026-10-skills-and-branding.md#c-market-check). Waits until you've done one sample by hand. |
 | Portfolio export for nhussein.io | feat | [Proposal D](proposals/2026-10-skills-and-branding.md#d-portfolio-export). Maybe 2027. |
 | Calendar feed (ICS) to subscribe to from a phone's calendar app | feat | |
@@ -70,3 +72,8 @@ Not assigned to a version. Each one needs a conversation before it moves up.
 | Plan → Habits shows a habit's minimum only on days it's scheduled | fix | A habit with a minimum shows only its target on the days it isn't scheduled. |
 | "Timeline only" habits: meals, travel and free time show in Your day and the Timetable but don't count as habits or trigger "missed last time" | feat | Found testing v1.4.0: entered as ordinary habits they count in Today's Habits total and warn when not ticked. Until then, leave them out of Hop's habits. |
 | Your day's "to go" counts done and skipped blocks | fix | Found testing v1.4.0: "12 blocks, 12 to go" after ticking the first. |
+| A toast's Undo can't be pressed while a dialog is open | fix | Found testing v1.7.0: toasts sit under an open dialog or panel, so Undo after ticking a day in a task's panel only works once the panel is closed. |
+| Reopening a passed Türkçe checkpoint leaves the level and the goal's criterion as they are | fix | Found testing v1.7.0: Finished it moves the level on and ticks the criterion; Reopen undoes neither. Decide whether it should. |
+| Growth → Milestones has no edit or delete | fix | Found testing v1.7.0: checkpoints and a goal's milestones have them; the Growth timeline doesn't. |
+| A checkpoint dated today reads "In 0 days" | fix | Found testing v1.7.0 on the Türkçe road. Should read "Today". |
+| Undo after deleting a task can't bring back its id, its creation date, or when a finished task was done | fix | Found testing v1.7.0: a Radar find converted to the task loses its link, a repeating task's earlier days stay hidden, and a finished task reads "done today". Options: a server-side restore that keeps the id and dates (likely a migration, such as a soft delete), or deleting only after the Undo toast has gone. |

@@ -226,6 +226,11 @@ legend { padding: 0; margin-bottom: 6px; }
 .next-meta .is-warning { color: var(--warning); font-weight: 700; }
 .next-meta .is-danger { color: var(--danger); font-weight: 700; }
 .next-notes { font-size: var(--fs-sm); color: var(--text-muted); max-width: 62ch; line-height: var(--lh-read); }
+/* Next up keeps a task's notes short: their first lines, formatted. The task's form has the rest. */
+.next-notes.read-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
+.next-notes.read-text > * + * { margin-top: var(--s-1); }
+/* The clamp only counts lines in block flow, so lists are blocks here, not grids. */
+.next-notes.read-text ul, .next-notes.read-text ol { display: block; }
 .next-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
 .next-hop-empty { border-style: dashed; box-shadow: none; }
 .next-hop-empty .next-title { font-size: var(--fs-xl); }
@@ -479,6 +484,14 @@ legend { padding: 0; margin-bottom: 6px; }
 .link-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
 .link-list a { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: var(--fs-sm); text-decoration: none; }
 .link-list a:hover { text-decoration: underline; }
+
+/* ---- A task's panel ------------------------------------------------------------------ */
+.facts .is-danger { color: var(--danger); font-weight: 700; }
+.facts .is-warning { color: var(--warning); font-weight: 700; }
+/* A repeating task's day: when, done or not, and Done / Skip for that day only. */
+.work-day { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--border); border-radius: var(--r-panel); background: var(--surface-2); }
+.work-day.is-done { background: var(--success-soft); }
+.work-day-text { display: grid; justify-items: start; gap: 2px; }
 .evidence-mini { display: grid; gap: var(--s-2); }
 .evidence-mini li { display: flex; justify-content: space-between; gap: var(--s-3); font-size: var(--fs-sm); padding-bottom: var(--s-2); border-bottom: 1px solid var(--border); }
 .evidence-mini li:last-child { border-bottom: 0; }

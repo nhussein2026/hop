@@ -3,7 +3,7 @@
 import * as D from './dates.ts'
 import { minutesOn, occurrences, slotOn } from './schedule.ts'
 import { GOAL_AREAS } from '@hop/domain'
-import type { Account, Book, Course, Event, Goal, Habit, HabitCompletion, HopData, KeyDate, MonthFacts, MonthlyReview, Opportunity, OpportunityStage, Task, WeekFacts, WorkFacts } from './types.ts'
+import type { Account, Book, Course, Event, Goal, Habit, HabitCompletion, HopData, KeyDate, MonthFacts, MonthlyReview, Opportunity, OpportunityStage, Task, TaskCompletion, WeekFacts, WorkFacts } from './types.ts'
 import { classesBetween, dueTime, eligibility, isPending, isExam, satInClass, taking, unsubmitted, upcoming, whenWord } from './uni.ts'
 import { AGENDA_META, BOOK_STATUS_LABEL, FIND_KINDS, FIND_STATUS_LABEL, IDEA_STAGE_LABEL, RESOURCE_KINDS } from './labels.ts'
 import { LOAN_NOTICE_DAYS, loanState, openLoan } from './books.ts'
@@ -247,6 +247,22 @@ export function nextForGoal(goalId: string, tasks: Task[], skipped: string[] = [
 }
 
 /* ---- Repeating work and repeating events ------------------------------------------ */
+/**
+ * What Undo can put back after a task is deleted, through the same API that made it: every field a
+ * new task takes (its weekly times included), its status, and, for repeating work, the days ticked
+ * or skipped from today on. The server deletes those days with the task. The task comes back with a
+ * new id and today as its creation day, so earlier days are left out: no view shows a series' days
+ * from before it was created.
+ */
+export function taskRestore(task: Task, completions: TaskCompletion[], today: string) {
+  const { title, description, priority, areaId, goalId, projectId, opportunityId, courseId, assessmentId, scheduledDate, dueDate, estimatedMinutes, repeat } = task
+  return {
+    fields: { title, description, priority, areaId, goalId, projectId, opportunityId, courseId, assessmentId, scheduledDate, dueDate, estimatedMinutes, repeat },
+    status: task.status,
+    occurrences: repeat?.length ? completions.filter((c) => c.taskId === task.id && c.date >= today).map((c) => ({ date: c.date, skipped: c.skipped })) : [],
+  }
+}
+
 /** Work at set times every week (a part-time job, a second job) is one task with times, ticked per occurrence. */
 export const isRepeating = (t: Pick<Task, 'repeat'>) => Boolean(t.repeat?.length)
 
@@ -276,6 +292,39 @@ export function workBetween(s: Pick<HopData, 'tasks' | 'taskCompletions'>, from:
     }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
+}
+
+/** One day of repeating work: all its times that day, ticked or skipped together. */
+export type WorkDay = { date: string; times: string[]; state: WorkState }
+
+const workDays = (list: WorkOccurrence[]): WorkDay[] => {
+  const days: WorkDay[] = []
+  for (const o of list) {
+    const day = days.at(-1)
+    if (day?.date === o.date) day.times.push(`${o.start}–${o.end}`)
+    else days.push({ date: o.date, times: [`${o.start}–${o.end}`], state: o.state })
+  }
+  return days
+}
+
+/**
+ * A repeating task seen from one day, for its panel: that day's occurrence, the count for that
+ * day's week, and the next day it happens after it. Opened without a day (or on a day it doesn't
+ * happen), it's seen from today, and the next day is the first one still open.
+ */
+export function workView(s: Pick<HopData, 'taskCompletions'>, task: Task, date: string | null, today: string, weekStart: number) {
+  const own = (from: string, to: string) => workDays(workBetween({ tasks: [task], taskCompletions: s.taskCompletions }, from, to, today))
+  const day = date ? own(date, date)[0] ?? null : null
+  const start = D.startOfWeek(day?.date ?? today, weekStart)
+  const week = own(start, D.addDays(start, 6))
+  // Eight weeks is enough to find the next day of a weekly series that hasn't ended.
+  const from = day ? D.addDays(day.date, 1) : today
+  const next = own(from, D.addDays(from, 55)).find((d) => day || d.state === 'open') ?? null
+  return {
+    day,
+    week: { total: week.length, done: week.filter((d) => d.state === 'done').length, skipped: week.filter((d) => d.state === 'skipped').length },
+    next,
+  }
 }
 
 /** Per repeating task in a period up to today: occurrences done, skipped and missed ("Acme: 4 of 5 done, 1 skipped"). */

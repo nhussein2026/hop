@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-04
+
+### Added
+
+- Checkpoints on the Türkçe page, and milestones on a goal's page, can be edited (title and date) and deleted from their ⋯ menu. Deleting asks first. A passed one can be reopened. Calendar, Goals and Today follow the new date.
+
+### Changed
+
+- Clicking a task opens it to read, not to edit: its dates, estimate, priority, notes and what it's linked to, with Edit as a button (or press `E`). Opened from a day (Today, Your day, a Calendar day, the Timetable), a repeating task shows that day's times with Done and Skip for that day only, this week's count and the next day it happens. New task, ⋯ → Edit and the Edit button in Next up still open the form.
+- Clicking a note opens it to read: its topics, course, dates and text, with lists, links and bold shown as such, and each line lined up by its own language, so right-to-left text sits on the right. Edit (or `E`) turns the drawer into the form; Save and Cancel go back to reading, and Cancel asks first if you changed something. Pin, Make it a task, Move to course and Delete are in its ⋯ menu. ⋯ → Edit note in the Library still opens the form, and Save or Cancel closes it.
+- Note titles and text line up right while you type in a right-to-left language.
+
+### Fixed
+
+- Escape with a ⋯ menu open inside a panel, such as a book's, closes just the menu. Before, it closed the whole panel.
+- Next up on Today shows a task's notes formatted, with their lists, links and bold, and keeps them to five lines. Before, it showed the raw text run together.
+- Undo after deleting a repeating task brings it back repeating, with its times and the days ticked or skipped from today on. Before, it came back as a one-off task.
+
 ## [1.6.0] - 2026-12-02
 
 ### Added
@@ -169,7 +187,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - `deploy/update.sh` installs the newest release (the highest `vX.Y.Z` tag) instead of the newest commit on `master`. It refuses to take Hop back to an older release, and after the restart it checks that the new version is the one answering.
 
-[Unreleased]: https://github.com/nhussein2026/hop/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/nhussein2026/hop/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/nhussein2026/hop/releases/tag/v1.7.0
 [1.6.0]: https://github.com/nhussein2026/hop/releases/tag/v1.6.0
 [1.5.5]: https://github.com/nhussein2026/hop/releases/tag/v1.5.5
 [1.5.4]: https://github.com/nhussein2026/hop/releases/tag/v1.5.4

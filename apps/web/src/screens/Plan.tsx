@@ -22,7 +22,7 @@ export function Plan({ route }: { route: Route }) {
     if (!taskId) return
     const task = data.tasks.find((t) => t.id === taskId)
     navigate(`#/plan/${tab}`)
-    if (task) editors.task(task)
+    if (task) editors.taskPanel(task)
     // Open once per link; the data dependency is only for finding the task.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId])

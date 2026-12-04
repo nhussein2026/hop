@@ -6,7 +6,7 @@ import * as D from '../lib/dates.ts'
 import { EVIDENCE_KIND, SKILL_FOCUS, SKILL_LAYERS, SKILL_LEVEL_LABEL, SKILL_TYPE } from '../lib/labels.ts'
 import { PROOF_LABEL, PROOF_LEVELS, evidenceNote, planTitle, proofLevel, whyLine } from '../lib/skills.ts'
 import type { ProofLevel } from '../lib/skills.ts'
-import type { Evidence, EvidenceKind, Project, ProjectStatus, Skill, SkillFocus, SkillType } from '../lib/types.ts'
+import type { Evidence, EvidenceKind, Milestone, Project, ProjectStatus, Skill, SkillFocus, SkillType } from '../lib/types.ts'
 import { useActions } from '../store/actions.ts'
 import { Icon } from '../components/Icon.tsx'
 import { Badge, Dialog, Field, Segmented, SubmitButton } from '../components/ui.tsx'
@@ -289,22 +289,44 @@ export function EvidenceEditor({ close, evidence, defaults = {} }: { close: () =
 }
 
 /** Without a goal, a milestone records something already reached; with one, it is a target. */
-export function MilestoneEditor({ close, goalId }: { close: () => void; goalId?: string }) {
+/**
+ * Add a milestone, or change an existing one's title and date. On the language track the same
+ * milestones are called checkpoints.
+ */
+export function MilestoneEditor({ close, goalId, milestone, noun = 'milestone' }: { close: () => void; goalId?: string; milestone?: Milestone; noun?: 'milestone' | 'checkpoint' }) {
   const actions = useActions()
-  const [error, setError] = useState('')
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const Noun = noun === 'checkpoint' ? 'Checkpoint' : 'Milestone'
+  const planned = milestone ? Boolean(milestone.goalId) && !milestone.done : Boolean(goalId)
 
   async function submit(form: HTMLFormElement) {
     const title = formText(form, 'title')
-    setError(title ? '' : 'Name the milestone.')
-    if (!title) return focusFirstInvalid(form)
-    if (await actions.milestones.add({ title, date: String(new FormData(form).get('date') || D.today()), goalId: goalId ?? null })) closeDialog(form)
+    const date = String(new FormData(form).get('date') || '')
+    const next: Record<string, string> = {}
+    if (!title) next.title = `Name the ${noun}.`
+    else if (title.length > 200) next.title = 'Keep the title under 200 characters.'
+    if (milestone && !date) next.date = 'Pick a date.'
+    setErrors(next)
+    if (Object.keys(next).length) return focusFirstInvalid(form)
+    const saved = milestone
+      ? await actions.milestones.update(milestone, { title, date }, `${Noun} saved`)
+      : await actions.milestones.add({ title, date: date || D.today(), goalId: goalId ?? null })
+    if (saved) closeDialog(form)
   }
 
   return (
-    <Dialog className="dialog-sm" foot={<><button className="btn" data-close type="button">Cancel</button><SubmitButton>Add milestone</SubmitButton></>} onClose={close} onSubmit={submit} title="Add milestone">
+    <Dialog className="dialog-sm" foot={<><button className="btn" data-close type="button">Cancel</button><SubmitButton>{milestone ? 'Save changes' : 'Add milestone'}</SubmitButton></>} onClose={close} onSubmit={submit} title={milestone ? `Edit ${noun}` : 'Add milestone'}>
       <div className="form-grid">
-        <Field error={error} label="Milestone" name="title" placeholder={goalId ? 'e.g. ML fundamentals done' : 'e.g. First production deployment'} required />
-        <Field defaultValue={goalId ? D.addDays(D.today(), 30) : D.today()} label={goalId ? 'Target date' : 'Date'} name="date" type="date" />
+        <Field defaultValue={milestone?.title} error={errors.title} label={Noun} name="title" placeholder={milestone ? undefined : goalId ? 'e.g. ML fundamentals done' : 'e.g. First production deployment'} required />
+        <Field
+          defaultValue={milestone?.date ?? (goalId ? D.addDays(D.today(), 30) : D.today())}
+          error={errors.date}
+          hint={milestone?.done ? 'The day it was reached.' : undefined}
+          label={milestone?.done ? 'Reached on' : planned ? 'Target date' : 'Date'}
+          name="date"
+          required={Boolean(milestone)}
+          type="date"
+        />
       </div>
     </Dialog>
   )

@@ -1,10 +1,12 @@
-// Editors for the things you plan: tasks, habits, goals and events.
-import { useState } from 'react'
+// Editors for the things you plan: tasks, habits, goals and events, and the panel a task opens to.
+import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { NEW_EVENING, NEW_EVENT_START, NEW_SLOT } from '@hop/domain'
 import * as D from '../lib/dates.ts'
 import { readInvite } from '../lib/invite.ts'
 import type { InviteEvent } from '../lib/invite.ts'
-import { criteriaLines, habitAmount, habitUnits, isClosed, orgOf, targetOn } from '../lib/rules.ts'
+import { capitalize, criteriaLines, habitAmount, habitUnits, isClosed, isRepeating, orgOf, plural, targetOn, workView } from '../lib/rules.ts'
+import type { WorkDay } from '../lib/rules.ts'
 import { navigate } from '../lib/router.ts'
 import { EVENT_TYPE_OPTIONS, eventTypeDefault } from '../lib/labels.ts'
 import type { Event, Goal, GoalArea, Habit, HabitUnit, Task, TaskPriority, TimeSlot } from '../lib/types.ts'
@@ -12,11 +14,13 @@ import { useActions } from '../store/actions.ts'
 import type { TaskFields } from '../store/actions.ts'
 import { Icon } from '../components/Icon.tsx'
 import { useConfirm } from '../components/confirm.tsx'
+import { ReadableText } from '../components/ReadableText.tsx'
 import { TimeSlotRows } from '../components/TimeSlots.tsx'
 import { cleanSlots, slotMinutes, slotsLabel, timeSlotsError } from '../lib/schedule.ts'
-import { Dialog, Field, FieldError, FilePicker, Segmented, SubmitButton } from '../components/ui.tsx'
+import { Badge, Dialog, Field, FieldError, FilePicker, Menu, Segmented, SubmitButton } from '../components/ui.tsx'
+import type { MenuItem } from '../components/ui.tsx'
 import { useHop } from '../store/store.ts'
-import { closeDialog, focusFirstInvalid, formText } from '../components/ui-context.ts'
+import { closeDialog, focusFirstInvalid, formText, isEditKey, useDialogs } from '../components/ui-context.ts'
 
 type Errors = Record<string, string>
 
@@ -112,6 +116,140 @@ export function TaskEditor({ task, defaults, close }: { task?: Task | null; defa
         </details>
       </div>
     </Dialog>
+  )
+}
+
+/**
+ * A task to read. Opened from a day (Today, Your day, a Calendar day, the Timetable) it's about that
+ * day: a repeating task shows that day's occurrence, done or skipped on its own, as in Your day.
+ * Opened from a list (Plan, Goals) it's about the task as a whole. Nothing about the task itself
+ * changes without Edit, which opens the form over the panel; saving comes back to it.
+ */
+export function TaskPanel({ task: opened, date, close }: { task: Task; date?: string; close: () => void }) {
+  const { data } = useHop()
+  const actions = useActions()
+  const { open } = useDialogs()
+  const panel = useRef<HTMLDivElement>(null)
+  const live = data.tasks.find((t) => t.id === opened.id)
+  const task = live ?? opened
+  const today = D.today()
+  const repeating = isRepeating(task)
+  const done = task.status === 'completed'
+
+  // Deleted, here or from its form: there's nothing left to read.
+  useEffect(() => {
+    if (!live) panel.current?.closest('dialog')?.close()
+  }, [live])
+
+  const edit = () => open((closeForm) => <TaskEditor close={closeForm} task={task} />)
+  const goal = data.goals.find((g) => g.id === task.goalId)
+  const course = data.courses.find((c) => c.id === task.courseId)
+  const opportunity = data.opportunities.find((o) => o.id === task.opportunityId)
+  const project = data.projects.find((p) => p.id === task.projectId)
+  const links: [string, string, string][] = [
+    ...(goal ? [['goals', goal.name, `#/goals/${goal.id}`] as [string, string, string]] : []),
+    ...(course ? [['school', `${course.code} ${course.name}`, `#/itu/courses/${course.id}`] as [string, string, string]] : []),
+    ...(opportunity ? [['career', `${orgOf(opportunity)}: ${opportunity.title}`, `#/career/${opportunity.id}`] as [string, string, string]] : []),
+    ...(project ? [['code', project.name, `#/growth/projects?project=${project.id}`] as [string, string, string]] : []),
+  ]
+
+  const menu: MenuItem[] = repeating
+    ? [done
+        ? { label: 'Start again', icon: 'refresh', onSelect: () => void actions.tasks.toggle(task) }
+        : { label: 'Finish the series', icon: 'check', onSelect: () => void actions.tasks.toggle(task) }]
+    : done ? [] : task.scheduledDate === today
+      ? [{ label: 'Move to tomorrow', icon: 'arrowRight', onSelect: () => void actions.tasks.moveTo(task, D.addDays(today, 1), 'Moved to tomorrow') }]
+      : [{ label: 'Do today', icon: 'today', onSelect: () => void actions.tasks.moveTo(task, today, 'Moved to today') }]
+  menu.push(...(menu.length ? ['-' as const] : []), { label: 'Delete task', icon: 'trash', onSelect: () => void actions.tasks.remove(task), danger: true })
+
+  const facts: [string, ReactNode][] = []
+  if (!repeating) {
+    if (done && task.completedAt) facts.push(['Done', D.relative(D.ymdOf(task.completedAt), today)])
+    else if (task.status === 'in_progress') facts.push(['Status', 'In progress'])
+    if (task.scheduledDate) facts.push(['Do on', D.long(task.scheduledDate)])
+    if (task.dueDate) {
+      const overdue = !done && task.dueDate < today
+      const soon = !done && !overdue && D.diffDays(task.dueDate, today) <= 1
+      facts.push(['Due', <>{D.long(task.dueDate)}{!done && <span className={overdue ? 'is-danger' : soon ? 'is-warning' : 'muted'}> · {D.dueLabel(task.dueDate, today)}</span>}</>])
+    }
+    if (task.estimatedMinutes) facts.push(['Estimate', `About ${D.minutes(task.estimatedMinutes)}`])
+  }
+  facts.push(['Priority', capitalize(task.priority)])
+
+  return (
+    <Dialog
+      className="drawer"
+      desc={repeating ? `Every week: ${slotsLabel(task.repeat!)}` : undefined}
+      foot={<>
+        <Menu items={menu} label={`More actions for ${task.title}`} />
+        <span className="spacer" />
+        <button className="btn" data-close type="button">Close</button>
+        <button aria-keyshortcuts="E" className="btn btn-primary" onClick={edit} type="button"><Icon className="icon-sm" name="edit" />Edit</button>
+      </>}
+      initialFocus=".read-panel"
+      lead={repeating
+        ? <span aria-hidden="true" className="type-tile"><Icon name="refresh" /></span>
+        : <button aria-checked={done} aria-label={`${done ? 'Mark as not done' : 'Complete'}: ${task.title}`} className="check" onClick={() => void actions.tasks.toggle(task)} role="checkbox" type="button"><Icon name="check" /></button>}
+      onClose={close}
+      onKeyDown={(event) => { if (isEditKey(event)) { event.preventDefault(); edit() } }}
+      title={task.title}
+    >
+      <div className="read-panel stack" ref={panel} tabIndex={-1}>
+        {repeating && <WorkPanel date={date ?? null} task={task} />}
+        {(facts.length > 0) && <dl className="facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+        {task.description && (
+          <section aria-labelledby="task-notes-h" className="section">
+            <h3 className="group-label" id="task-notes-h">Notes</h3>
+            <ReadableText text={task.description} />
+          </section>
+        )}
+        {links.length > 0 && (
+          <section aria-labelledby="task-links-h" className="section">
+            <h3 className="group-label" id="task-links-h">Linked to</h3>
+            <ul className="link-list">{links.map(([icon, label, href]) => <li key={href}><a data-close href={href}><Icon className="icon-sm" name={icon} />{label}</a></li>)}</ul>
+          </section>
+        )}
+      </div>
+    </Dialog>
+  )
+}
+
+const WORK_STATE: Record<WorkDay['state'], string> = { done: 'Done', skipped: 'Skipped', missed: 'Missed', open: 'Not done yet' }
+
+/** A repeating task's day in its panel: Done and Skip for that day only, then its week and next day. */
+function WorkPanel({ task, date }: { task: Task; date: string | null }) {
+  const { data } = useHop()
+  const actions = useActions()
+  const today = D.today()
+  const { day, week, next } = workView(data, task, date, today, data.settings.weekStart)
+  const finished = task.status === 'completed'
+  const thisWeek = day ? D.startOfWeek(day.date, data.settings.weekStart) === D.startOfWeek(today, data.settings.weekStart) : true
+
+  return (
+    <>
+      {day && (
+        <section aria-label={`${D.long(day.date)}`} className={`work-day is-${day.state}`}>
+          <div className="work-day-text">
+            <strong>{D.long(day.date)}</strong>
+            <span className="num">{day.times.join(', ')}</span>
+            <Badge icon={day.state === 'done' ? 'check' : null} tone={day.state === 'done' ? 'success' : day.state === 'missed' ? 'warning' : undefined}>{WORK_STATE[day.state]}</Badge>
+          </div>
+          <div className="btn-row">
+            {day.state === 'done' || day.state === 'skipped'
+              ? <button className="btn btn-sm" onClick={() => void actions.work.untick(task, day.date)} type="button">Undo</button>
+              : <>
+                  <button className="btn btn-sm btn-primary" onClick={() => void actions.work.tick(task, day.date)} type="button"><Icon className="icon-sm" name="check" />Done</button>
+                  <button className="btn btn-sm" onClick={() => void actions.work.tick(task, day.date, true)} type="button">Skip</button>
+                </>}
+          </div>
+        </section>
+      )}
+      <dl className="facts">
+        {!day && <div><dt>Times</dt><dd className="num">{slotsLabel(task.repeat!)}</dd></div>}
+        {week.total > 0 && <div><dt>{thisWeek ? 'This week' : 'That week'}</dt><dd>{week.done} of {plural(week.total, 'day')} done{week.skipped ? `, ${week.skipped} skipped` : ''}</dd></div>}
+        <div><dt>Next</dt><dd>{finished ? 'The series is finished.' : next ? <>{D.long(next.date)} <span className="num muted">{next.times.join(', ')}</span></> : <span className="muted">No more dates</span>}</dd></div>
+      </dl>
+    </>
   )
 }
 

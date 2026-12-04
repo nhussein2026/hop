@@ -228,6 +228,8 @@ a.find-title:hover { text-decoration: underline; }
 .balance-row.is-behind .balance-label, .balance-row.is-behind .num { color: var(--warning); }
 .practice-stats { justify-content: flex-start; }
 .road li .btn { margin-left: auto; }
+/* The title takes the room, so the done tick and the ⋯ menu line up at the end of every row. */
+.road .mini-main { flex: 1; }
 .setup-points { display: grid; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-panel); background: var(--surface-2); line-height: var(--lh-read); }
 .setup-points p { display: flex; gap: var(--s-2); margin: 0; }
 .setup-points .icon { flex: none; margin-top: 3px; color: var(--primary); }

@@ -1,5 +1,5 @@
 // İTÜ dialogs: terms, courses, graded items, instructors, the library, ideas and the handbook.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DUE_BY_DEFAULT, ITU_PROVIDER, NEW_SLOT } from '@hop/domain'
 import * as D from '../lib/dates.ts'
 import { currentTerm, parseGrading, splitList, standing, taking } from '../lib/uni.ts'
@@ -10,11 +10,14 @@ import { navigate } from '../lib/router.ts'
 import { useUniActions } from '../store/uni-actions.ts'
 import type { CourseFields } from '../store/uni-actions.ts'
 import { Icon } from '../components/Icon.tsx'
-import { Dialog, Field, FieldError, FilePicker, SubmitButton } from '../components/ui.tsx'
+import { Dialog, Field, FieldError, FilePicker, Menu, SubmitButton } from '../components/ui.tsx'
+import type { MenuItem } from '../components/ui.tsx'
+import { ReadableText } from '../components/ReadableText.tsx'
 import { useConfirm } from '../components/confirm.tsx'
 import { useHop } from '../store/store.ts'
-import { closeDialog, focusFirstInvalid, formText, useDialogs } from '../components/ui-context.ts'
+import { closeDialog, focusFirstInvalid, formText, isEditKey, useDialogs } from '../components/ui-context.ts'
 import { EvidenceEditor } from './growth.tsx'
+import { TaskEditor } from './planning.tsx'
 
 type Errors = Record<string, string>
 const LETTER_GRADES: LetterGrade[] = ['AA', 'BA', 'BB', 'CB', 'CC', 'DC', 'DD', 'FF', 'VF']
@@ -344,9 +347,9 @@ export function ResourceEditor({ resource, defaults = {}, close }: { resource?: 
           <Field defaultValue={kind} label="Type" name="kind" onChange={(value) => setKind(value as ResourceKind)} options={KIND_OPTIONS} type="select" />
           <Field defaultValue={resource?.courseId ?? defaults.courseId ?? ''} label="Course" name="courseId" options={courseOptions(data.courses)} type="select" />
         </div>
-        <Field defaultValue={resource?.title ?? defaults.title} error={errors.title} id="rs-title" label="Title" name="title" required />
+        <Field defaultValue={resource?.title ?? defaults.title} dir={note ? 'auto' : undefined} error={errors.title} id="rs-title" label="Title" name="title" required />
         {note
-          ? <div className="field"><label htmlFor="rs-body">Note</label><textarea aria-invalid={errors.body ? true : undefined} className="textarea note-body" defaultValue={resource?.body ?? ''} id="rs-body" name="body" rows={10} /><FieldError error={errors.body} /></div>
+          ? <div className="field"><label htmlFor="rs-body">Note</label><textarea aria-invalid={errors.body ? true : undefined} className="textarea note-body" defaultValue={resource?.body ?? ''} dir="auto" id="rs-body" name="body" rows={10} /><FieldError error={errors.body} /></div>
           : (
             <>
               <Field defaultValue={resource?.url ?? defaults.url} error={errors.url} label="Link" name="url" optional placeholder="https://" type="url" />
@@ -375,27 +378,119 @@ export function ResourceEditor({ resource, defaults = {}, close }: { resource?: 
   )
 }
 
-/** A note opens in a drawer to read and edit. */
-export function NoteDrawer({ resource, close }: { resource: Resource; close: () => void }) {
+/**
+ * A note opens in a drawer to read: its text formatted, each line in its own direction. Edit turns
+ * the same drawer into the form; Save and Cancel come back to reading. Opened straight to the form
+ * (`editing`, from ⋯ → Edit note), Save and Cancel close it, like any form.
+ */
+export function NoteDrawer({ resource, editing: startEditing = false, close }: { resource: Resource; editing?: boolean; close: () => void }) {
   const { data } = useHop()
   const actions = useUniActions()
+  const confirm = useConfirm()
+  const { open } = useDialogs()
+  const [editing, setEditing] = useState(startEditing)
+  const direct = startEditing
   const [error, setError] = useState('')
-  const course = data.courses.find((c) => c.id === resource.courseId)
+  const panel = useRef<HTMLDivElement>(null)
+  const live = data.resources.find((r) => r.id === resource.id)
+  const note = live ?? resource
+  const course = data.courses.find((c) => c.id === note.courseId)
+  const added = D.ymdOf(note.createdAt)
+  const edited = D.ymdOf(note.updatedAt)
+
+  // Deleted, here or on another device: there's nothing left to read.
+  useEffect(() => {
+    if (!live) panel.current?.closest('dialog')?.close()
+  }, [live])
+
+  // The form starts with the cursor at the end of the text; reading starts on the note itself.
+  useEffect(() => {
+    const body = panel.current?.querySelector<HTMLTextAreaElement>('#note-body')
+    if (editing && body) {
+      body.focus()
+      body.setSelectionRange(body.value.length, body.value.length)
+      body.scrollTop = body.scrollHeight
+    } else panel.current?.focus()
+  }, [editing])
 
   async function submit(form: HTMLFormElement) {
     const title = formText(form, 'title')
     setError(title ? '' : 'Give the note a title.')
     if (!title) return focusFirstInvalid(form)
     const body = String(new FormData(form).get('body') ?? '')
-    if (await actions.library.update(resource, { title, body, topics: splitList(formText(form, 'topics')) }, 'Note saved')) closeDialog(form)
+    if (!await actions.library.update(note, { title, body, topics: splitList(formText(form, 'topics')) }, 'Note saved')) return
+    if (direct) closeDialog(form)
+    else setEditing(false)
   }
 
+  /** Back to reading, or closed when opened straight to the form, asking first if the form has changes. */
+  async function cancel(form: HTMLFormElement) {
+    const fd = new FormData(form)
+    const changed = formText(form, 'title') !== note.title || String(fd.get('body') ?? '') !== note.body || splitList(formText(form, 'topics')).join(',') !== note.topics.join(',')
+    if (changed && !await confirm({ title: 'Discard your changes?', body: `“${note.title}” stays as it was.`, confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', tone: 'danger' })) return
+    if (direct) return closeDialog(form)
+    setError('')
+    setEditing(false)
+  }
+
+  async function remove() {
+    if (await confirm({ title: 'Delete this note?', body: `“${note.title}” is deleted.`, confirmLabel: 'Delete', tone: 'danger' })) void actions.library.remove(note)
+  }
+
+  const dates = `Added ${D.inSentence(added)}${edited !== added ? ` · edited ${D.inSentence(edited)}` : ''}`
+  const menu: MenuItem[] = [
+    note.pinned
+      ? { label: 'Unpin', icon: 'pin', onSelect: () => void actions.library.update(note, { pinned: false }, 'Unpinned') }
+      : { label: 'Pin to the top', icon: 'pin', onSelect: () => void actions.library.update(note, { pinned: true }, 'Pinned') },
+    { label: 'Make it a task', icon: 'check', onSelect: () => open((closeForm) => <TaskEditor close={closeForm} defaults={{ title: note.title, description: note.body }} />) },
+    { label: 'Move to course…', icon: 'school', onSelect: () => open((closeForm) => <MoveResource close={closeForm} resource={note} />) },
+    '-',
+    { label: 'Delete', icon: 'trash', onSelect: () => void remove(), danger: true },
+  ]
+
   return (
-    <Dialog className="drawer" desc={course ? `${course.code} ${course.name}` : 'General note'} foot={<><span className="xs muted">Added {D.relative(D.ymdOf(resource.createdAt)).toLowerCase()}</span><span className="spacer" /><button className="btn" data-close type="button">Close</button><SubmitButton>Save note</SubmitButton></>} initialFocus="#note-body" onClose={close} onSubmit={submit} title={resource.title}>
-      <div className="form-grid">
-        <Field defaultValue={resource.title} error={error} id="note-title" label="Title" name="title" />
-        <div className="field"><label htmlFor="note-body">Note</label><textarea className="textarea note-body" defaultValue={resource.body} id="note-body" name="body" rows={14} /></div>
-        <Field defaultValue={resource.topics.join(', ')} hint="Comma separated" id="note-topics" label="Topics" name="topics" optional />
+    <Dialog
+      className="drawer"
+      desc={dates}
+      foot={editing
+        ? <><span className="spacer" /><button className="btn" onClick={(event) => void cancel(event.currentTarget.form!)} type="button">Cancel</button><SubmitButton>Save note</SubmitButton></>
+        : <><Menu items={menu} label={`Actions for ${note.title}`} /><span className="spacer" /><button className="btn" data-close type="button">Close</button><button aria-keyshortcuts="E" className="btn btn-primary" onClick={() => setEditing(true)} type="button"><Icon className="icon-sm" name="edit" />Edit</button></>}
+      initialFocus=".read-panel"
+      onClose={close}
+      onKeyDown={(event) => {
+        if (!editing && isEditKey(event)) {
+          event.preventDefault()
+          setEditing(true)
+        } else if (editing && event.key === 'Escape') {
+          // Escape leaves the form the way Cancel does, so a long edit isn't lost to one key.
+          event.preventDefault()
+          void cancel(event.currentTarget.querySelector('form')!)
+        }
+      }}
+      onSubmit={editing ? submit : undefined}
+      title={note.title}
+    >
+      <div className="read-panel" ref={panel} tabIndex={-1}>
+        {editing
+          ? (
+            <div className="form-grid">
+              <Field defaultValue={note.title} dir="auto" error={error} id="note-title" label="Title" name="title" />
+              <div className="field"><label htmlFor="note-body">Note</label><textarea className="textarea note-body" defaultValue={note.body} dir="auto" id="note-body" name="body" rows={14} /></div>
+              <Field defaultValue={note.topics.join(', ')} hint="Comma separated" id="note-topics" label="Topics" name="topics" optional />
+            </div>
+          )
+          : (
+            <div className="stack stack-sm">
+              {(course || note.pinned || note.topics.length > 0) && (
+                <div className="tag-list">
+                  {note.pinned && <span className="tag"><Icon className="icon-sm" name="pin" />Pinned</span>}
+                  {course && <a className="tag" data-close href={`#/itu/courses/${course.id}`}><Icon className="icon-sm" name="school" />{course.code} {course.name}</a>}
+                  {note.topics.map((topic) => <span className="tag" key={topic}>{topic}</span>)}
+                </div>
+              )}
+              {note.body.trim() ? <ReadableText className="read-text-lg" text={note.body} /> : <p className="muted">This note has no text yet.</p>}
+            </div>
+          )}
       </div>
     </Dialog>
   )

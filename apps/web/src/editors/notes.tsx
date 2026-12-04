@@ -37,10 +37,10 @@ export function NoteEditor({ topics: preset = [], close }: { topics?: string[]; 
       <div className="form-grid">
         <div className="field">
           <label htmlFor="nn-body">Note</label>
-          <textarea aria-invalid={error ? true : undefined} className="textarea note-body" id="nn-body" name="body" placeholder="Anything to remember later." rows={8} />
+          <textarea aria-invalid={error ? true : undefined} className="textarea note-body" dir="auto" id="nn-body" name="body" placeholder="Anything to remember later." rows={8} />
           {error && <span className="field-error">{error}</span>}
         </div>
-        <Field hint="Leave it empty to use the first line." label="Title" name="title" optional />
+        <Field dir="auto" hint="Leave it empty to use the first line." label="Title" name="title" optional />
         <fieldset className="field">
           <legend className="field-label">Topics</legend>
           {known.length > 0 && <div className="check-chips">{known.map((topic) => <label className="check-chip" key={topic}><input defaultChecked={preset.includes(topic)} name="topics" type="checkbox" value={topic} /><span>{topic}</span></label>)}</div>}

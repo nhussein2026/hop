@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { setTimezone } from './dates.ts'
-import { calendarCellOrder, eventOccurrences, goalHealth, habitDue, habitMinutes, habitState, habitWeek, monthEnd, targetOn, workBetween, workFacts, zeroLastTime, monthFacts, nextForGoal, reviewMonth, todayPlan } from './rules.ts'
+import { calendarCellOrder, eventOccurrences, goalHealth, habitDue, habitMinutes, habitState, habitWeek, monthEnd, targetOn, taskRestore, workBetween, workFacts, workView, zeroLastTime, monthFacts, nextForGoal, reviewMonth, todayPlan } from './rules.ts'
 import type { AgendaItem } from './rules.ts'
 import type { Goal, Habit, HopData, Task } from './types.ts'
 
@@ -211,6 +211,36 @@ test('repeating work has one occurrence per time, ticked, skipped, missed or sti
   assert.equal(workBetween({ tasks: [work({ repeat: [{ day: 5, start: '17:00', end: '19:00', until: '2026-12-15' }] })], taskCompletions: [] }, '2027-01-01', '2027-01-31', '2027-01-01').length, 0)
 })
 
+test('a repeating task seen from a day shows that occurrence, its week and the next one after it', () => {
+  // Mon 2 Nov done, Wed 4 Nov skipped; today is Mon 9 Nov. Weeks start on Monday.
+  const completions = [
+    { id: 'a', taskId: 'v', date: '2026-11-02', skipped: false, completedAt: stamp },
+    { id: 'b', taskId: 'v', date: '2026-11-04', skipped: true, completedAt: stamp },
+  ]
+  const twoShifts = work({ repeat: [{ day: 1, start: '09:00', end: '12:00' }, { day: 1, start: '14:00', end: '17:00' }, { day: 3, start: '09:00', end: '12:50' }] })
+
+  const past = workView({ taskCompletions: completions }, twoShifts, '2026-11-02', '2026-11-09', 1)
+  assert.deepEqual(past.day, { date: '2026-11-02', times: ['09:00–12:00', '14:00–17:00'], state: 'done' })
+  assert.deepEqual(past.week, { total: 2, done: 1, skipped: 1 })
+  assert.deepEqual(past.next, { date: '2026-11-04', times: ['09:00–12:50'], state: 'skipped' })
+
+  const today = workView({ taskCompletions: completions }, twoShifts, '2026-11-09', '2026-11-09', 1)
+  assert.equal(today.day?.state, 'open')
+  assert.deepEqual(today.week, { total: 2, done: 0, skipped: 0 })
+  assert.equal(today.next?.date, '2026-11-11')
+})
+
+test('a repeating task opened from a list is seen from today: its next open day, this week', () => {
+  const completions = [{ id: 'a', taskId: 'v', date: '2026-11-09', skipped: false, completedAt: stamp }]
+  const view = workView({ taskCompletions: completions }, work({}), null, '2026-11-09', 1)
+  assert.equal(view.day, null)
+  // Today's shift is done already, so the next one is Wednesday's.
+  assert.equal(view.next?.date, '2026-11-11')
+  assert.deepEqual(view.week, { total: 2, done: 1, skipped: 0 })
+  // A finished series has no next day.
+  assert.equal(workView({ taskCompletions: [] }, work({ status: 'completed', completedAt: '2026-11-04T18:00:00.000Z' }), null, '2026-11-09', 1).next, null)
+})
+
 test('a repeating event has its own time on each day and skips the dates it was skipped', () => {
   const studyGroup = { id: 'k', title: 'Study group', description: null, type: 'meeting', date: '2026-11-01', startTime: null, endTime: null, goalId: null, projectId: null, opportunityId: null,
     repeat: [{ day: 2, start: '18:00', end: '19:00' }, { day: 6, start: '10:00', end: '11:00' }], skips: ['2026-11-07'], createdAt: stamp, updatedAt: stamp } as HopData['events'][number]
@@ -253,4 +283,26 @@ test('a calendar cell shows what matters before routine, each group in time orde
   ])
   // The day panel keeps time order: the list it was given is left alone.
   assert.deepEqual(day.map((entry) => entry.title), before)
+})
+
+test('undoing a delete brings a repeating task back with its times, its fields and its days from today', () => {
+  const series = work({ description: 'Shift notes', priority: 'high', goalId: 'g', estimatedMinutes: 30, status: 'in_progress' })
+  const days = [
+    { id: 'a', taskId: 'v', date: '2026-11-02', skipped: false, completedAt: stamp },
+    { id: 'b', taskId: 'v', date: '2026-11-09', skipped: false, completedAt: stamp },
+    { id: 'c', taskId: 'v', date: '2026-11-11', skipped: true, completedAt: stamp },
+    { id: 'd', taskId: 'other', date: '2026-11-09', skipped: false, completedAt: stamp },
+  ]
+  const restore = taskRestore(series, days, '2026-11-09')
+
+  assert.deepEqual(restore.fields.repeat, series.repeat)
+  assert.equal(restore.status, 'in_progress')
+  // Days before today would sit before the new task's creation day, where nothing shows them.
+  assert.deepEqual(restore.occurrences, [{ date: '2026-11-09', skipped: false }, { date: '2026-11-11', skipped: true }])
+  // Every field of a task comes back except the ones the server sets.
+  const serverSet = ['id', 'status', 'completedAt', 'createdAt', 'updatedAt']
+  assert.deepEqual(Object.keys(restore.fields).sort(), Object.keys(series).filter((key) => !serverSet.includes(key)).sort())
+
+  // A one-off task has no days to put back.
+  assert.deepEqual(taskRestore(task({ id: 'v', status: 'completed' }), days, '2026-11-09').occurrences, [])
 })

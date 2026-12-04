@@ -7,6 +7,7 @@ import type { Habit, Task } from '../lib/types.ts'
 import { useActions } from '../store/actions.ts'
 import { useEditors } from '../editors/editors.tsx'
 import { Icon, Pad } from '../components/Icon.tsx'
+import { ReadableText } from '../components/ReadableText.tsx'
 import { AttentionList, HabitRow, InlineAdd, TaskRow } from '../components/rows.tsx'
 import { DateChip, Empty, MoneyFigure, NoticeLine, ProgressBar } from '../components/ui.tsx'
 import { classesOn, nextClass } from '../lib/uni.ts'
@@ -105,13 +106,13 @@ export function Today() {
                 <a className="small" href="#/plan">Open plan</a>
               </div>
               {restMust.length || restShould.length
-                ? <div className="rows">{restMust.map((t) => <TaskRow key={t.id} showMust task={t} />)}{restShould.map((t) => <TaskRow key={t.id} task={t} />)}</div>
+                ? <div className="rows">{restMust.map((t) => <TaskRow date={today} key={t.id} showMust task={t} />)}{restShould.map((t) => <TaskRow date={today} key={t.id} task={t} />)}</div>
                 : next && <p className="small muted">That’s the only thing planned. Keep the day light, or pull something in from your plan.</p>}
               <InlineAdd emptyMessage="Type the task first, then press Add." id="today-add-input" label="Add a task for today" onAdd={addToday} placeholder="Add a task for today" />
               {doneToday.length > 0 && (
                 <details className="done-list">
                   <summary>Done today <span className="count">{doneToday.length}</span></summary>
-                  <div className="rows">{doneToday.map((t) => <TaskRow key={t.id} menu={false} task={t} />)}</div>
+                  <div className="rows">{doneToday.map((t) => <TaskRow date={today} key={t.id} menu={false} task={t} />)}</div>
                 </details>
               )}
             </section>
@@ -186,7 +187,7 @@ function NextUp({ next, plan, onSkip }: { next: Task | undefined; plan: ReturnTy
         {opportunity && <a href={`#/career/${opportunity.id}`}><Icon name="career" />{orgOf(opportunity)}: {STAGE_LABEL[opportunity.stage]}</a>}
         {goal && <a href={`#/goals/${goal.id}`}><Icon name="goals" />{goal.name} {goalProgress(goal).measured && <span className="faint num">{goalProgress(goal).pct}%</span>}</a>}
       </div>
-      {next.description && <p className="next-notes">{next.description}</p>}
+      {next.description && <ReadableText className="next-notes" text={next.description} />}
       <div className="next-actions">
         <button className="btn btn-primary btn-lg" onClick={() => void actions.tasks.toggle(next)} type="button"><Icon name="check" />Mark done</button>
         <button className="btn btn-lg" disabled={!remaining} onClick={() => onSkip(next)} type="button">Not now</button>
@@ -213,7 +214,7 @@ function BlockStep({ habit }: { habit: Habit }) {
   return (
     <div className="row row-link block-step">
       <div className="row-main">
-        <button className="row-open" onClick={() => editors.task(next)} type="button"><span className="muted">Next for {goal.name}:</span> {next.title}</button>
+        <button className="row-open" onClick={() => editors.taskPanel(next, today)} type="button"><span className="muted">Next for {goal.name}:</span> {next.title}</button>
         {started && <div className="row-meta"><span><Icon name="play" />In progress</span></div>}
       </div>
       <div className="row-actions">

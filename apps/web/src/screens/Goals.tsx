@@ -7,7 +7,7 @@ import type { Goal } from '../lib/types.ts'
 import { useActions } from '../store/actions.ts'
 import { useEditors } from '../editors/editors.tsx'
 import { Icon } from '../components/Icon.tsx'
-import { HabitRow, InlineAdd, TaskRow } from '../components/rows.tsx'
+import { HabitRow, InlineAdd, MilestoneMenu, TaskRow } from '../components/rows.tsx'
 import { Badge, Banner, Empty, Menu, ProgressBar } from '../components/ui.tsx'
 import { useHop } from '../store/store.ts'
 import { celebrate } from '../lib/notifications.ts'
@@ -199,6 +199,7 @@ function GoalDetail({ id }: { id: string }) {
                         <span className="xs muted">{m.done ? 'Reached' : 'Target'} {D.short(m.date)}{!m.done && m.date < today ? ' (past target)' : ''}</span>
                       </div>
                       {!m.done && <button className="btn btn-sm btn-ghost" onClick={() => void actions.milestones.reach(m)} type="button">Mark reached</button>}
+                      <MilestoneMenu milestone={m} />
                     </li>
                   ))}
                 </ol>

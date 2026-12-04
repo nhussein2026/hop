@@ -3,7 +3,7 @@
 // the opener), undo in toasts instead of confirmation for cheap actions, confirm only for
 // consequential ones.
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent, KeyboardEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon, Pad } from './Icon.tsx'
 import { DialogBusyContext, DialogContext, ToastContext } from './ui-context.ts'
@@ -87,10 +87,13 @@ type DialogProps = {
   /** Return an error message to show it at the top of the dialog. */
   onSubmit?: (form: HTMLFormElement, submitter: HTMLButtonElement | null) => Promise<string | void> | string | void
   initialFocus?: string
+  /** Shown before the title, such as a task's tick. */
+  lead?: ReactNode
+  onKeyDown?: (event: KeyboardEvent<HTMLDialogElement>) => void
 }
 
 /** A native modal dialog. On phones it becomes a bottom sheet (see layout.css). */
-export function Dialog({ title, desc, className, children, foot, onClose, onSubmit, initialFocus }: DialogProps) {
+export function Dialog({ title, desc, className, children, foot, onClose, onSubmit, initialFocus, lead, onKeyDown }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const titleId = useId()
@@ -135,14 +138,18 @@ export function Dialog({ title, desc, className, children, foot, onClose, onSubm
         if (event.target === ref.current) ref.current.close()
         if ((event.target as HTMLElement).closest('[data-close]')) ref.current?.close()
       }}
+      onKeyDown={onKeyDown}
       ref={ref}
     >
       <DialogBusyContext.Provider value={busy}>
       <form className="dialog-inner" noValidate onSubmit={(event) => void submit(event)} ref={formRef}>
         <div className="dialog-head">
-          <div>
-            <h2 id={titleId}>{title}</h2>
-            {desc && <p>{desc}</p>}
+          <div className={lead ? 'dialog-title-lead' : undefined}>
+            {lead}
+            <div>
+              <h2 id={titleId}>{title}</h2>
+              {desc && <p>{desc}</p>}
+            </div>
           </div>
           <button aria-label="Close" className="icon-btn" data-close type="button"><Icon name="x" /></button>
         </div>
@@ -180,6 +187,8 @@ type FieldProps = FieldBase & {
   /** Values offered while typing; anything else can still be entered. */
   suggestions?: string[]
   onChange?: (value: string) => void
+  /** 'auto' lets right-to-left text line up right as it's typed. */
+  dir?: 'auto'
 }
 
 export function Field(props: FieldProps) {
@@ -193,6 +202,7 @@ export function Field(props: FieldProps) {
     'aria-errormessage': props.error ? errorId : undefined,
     'aria-invalid': props.error ? true : undefined,
     'aria-required': props.required || undefined,
+    dir: props.dir,
   }
   let control: ReactNode
   if (props.type === 'textarea') {
@@ -390,7 +400,13 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
   }, [open])
 
   function onKeyDown(event: React.KeyboardEvent) {
-    if (event.key === 'Escape') { setHost(null); toggle.current?.focus(); event.stopPropagation() }
+    // An open menu takes Escape for itself, so a dialog it sits in stays open.
+    if (event.key === 'Escape' && open) {
+      event.preventDefault()
+      event.stopPropagation()
+      setHost(null)
+      toggle.current?.focus()
+    }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       const buttons = [...(menu.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])]

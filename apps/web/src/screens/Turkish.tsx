@@ -13,6 +13,7 @@ import type { Route } from '../lib/router.ts'
 import type { LanguageTrack, PracticeActivity } from '../lib/types.ts'
 import { useEditors } from '../editors/editors.tsx'
 import { Icon } from '../components/Icon.tsx'
+import { MilestoneMenu } from '../components/rows.tsx'
 import { Badge, Banner, DateChip, Empty, Menu, ProgressBar, Tabs } from '../components/ui.tsx'
 import { useHop } from '../store/store.ts'
 import { sortNotes } from '../lib/notes.ts'
@@ -296,6 +297,7 @@ function ProgressTab({ track }: { track: LanguageTrack }) {
                     </span>
                     {next && <button className="btn btn-sm" onClick={() => void actions.track.finishLevel(track, m)} type="button"><Icon className="icon-sm" name="check" />{m.title.startsWith('Finish') ? 'Finished it' : 'Passed'}</button>}
                     {m.done && <Icon className="icon-sm" name="check" />}
+                    <MilestoneMenu milestone={m} noun="checkpoint" />
                   </li>
                 )
               })}

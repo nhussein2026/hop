@@ -2,17 +2,17 @@
 
 Written 2026-12-02 in a planning chat. Sources: a list of requests kept in Hop's own Notes. Every finding below was checked against the code (v1.5.5). This is the hand-off to implementation chats: read the part you're building whole before changing code.
 
-**Agreed 2026-12-02:** all five parts and their versions, as below.
+**Agreed 2026-12-02:** all five parts and their versions, as below. Re-planned the same day, after v1.6.0 shipped with W only: the January items moved from v1.7.0 to v1.8.0, and the February ones from v1.8.0 to v1.9.0. V1 and V2 then moved forward into v1.7.0.
 
 | # | Change | Version | Size |
 | --- | --- | --- | --- |
-| W | [What's new inside Hop](#w-whats-new-inside-hop) | **v1.6.0** | Small |
+| W | [What's new inside Hop](#w-whats-new-inside-hop) | **v1.6.0**, released 2026-12-02 | Small |
 | V1 | [A task opens to read, not to edit](#v1-a-task-opens-to-read) | **v1.7.0** | Medium |
 | V2 | [A note opens to read, not to edit](#v2-a-note-opens-to-read) | **v1.7.0** | Small |
-| Q | [Applications that go quiet](#q-applications-that-go-quiet) | **v1.7.0**, with [R](2026-11-notes-calendar-finances.md#r-rejection-in-the-stage-panel) | Small (migration) |
-| T | [Steps by day](#t-steps-by-day) | **v1.8.0** | Medium (migration) |
+| Q | [Applications that go quiet](#q-applications-that-go-quiet) | **v1.8.0**, with [R](2026-11-notes-calendar-finances.md#r-rejection-in-the-stage-panel) | Small (migration) |
+| T | [Steps by day](#t-steps-by-day) | **v1.9.0** | Medium (migration) |
 
-Also requested, and already planned without changes: [skip a habit](2026-11-notes-calendar-finances.md#h-skip-a-habit) (H, v1.7.0) on habits marked "Can be skipped".
+Also requested, and already planned without changes: [skip a habit](2026-11-notes-calendar-finances.md#h-skip-a-habit) (H, v1.8.0) on habits marked "Can be skipped".
 
 V1 and V2 share one rule: **clicking something opens it to read; editing is a deliberate step.** V1 and V2 also share one small text renderer (see [Readable text](#readable-text)).
 
@@ -82,7 +82,7 @@ The follow-up rule (Settings, default 10 quiet days) reminds about every waiting
 - **Not every application deserves a follow-up.** For a mass posting or a program that never answers, the reminder costs time and gives nothing back.
 - **Some never end.** The company doesn't answer, or the posting turns out fake or only there for marketing. Nothing in Hop helps decide when to stop waiting, so the list fills with applications that are over in all but name.
 
-[R](2026-11-notes-calendar-finances.md#r-rejection-in-the-stage-panel) (v1.7.0) already adds an Ended row under the stepper with "No reply or expired". Q builds on it.
+[R](2026-11-notes-calendar-finances.md#r-rejection-in-the-stage-panel) (v1.8.0) already adds an Ended row under the stepper with "No reply or expired". Q builds on it.
 
 ### Follow up only where it's worth it
 

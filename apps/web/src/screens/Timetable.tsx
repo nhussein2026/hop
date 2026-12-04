@@ -30,7 +30,7 @@ export function Timetable({ days, untimed, selected, onSelect }: { days: string[
     if (block.kind === 'class') navigate(`#/itu/courses/${block.course.id}`)
     else if (block.kind === 'event' && block.event.opportunityId) navigate(`#/career/${block.event.opportunityId}`)
     else if (block.kind === 'event') editors.editEvent(block.event, ymd)
-    else if (block.kind === 'work') editors.task(block.task)
+    else if (block.kind === 'work') editors.taskPanel(block.task, ymd)
     else editors.habit(block.habit)
   }
 

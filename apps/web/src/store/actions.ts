@@ -2,7 +2,7 @@
 // consequential ones are confirmed by the screen before they get here.
 import { useMemo } from 'react'
 import * as D from '../lib/dates.ts'
-import { STAGE_LABEL, habitUnits, isOverdue, targetOn } from '../lib/rules.ts'
+import { STAGE_LABEL, habitUnits, isOverdue, targetOn, taskRestore } from '../lib/rules.ts'
 import type {
   Contact, Event, Evidence, EvidenceKind, Goal, GoalArea, GoalCriterion, GoalStatus, Habit, HabitCompletion, HopData, Interaction, Milestone, TaskCompletion,
   Opportunity, OpportunityActivity, OpportunityActivityType, OpportunityStage, Project, ProjectStatus, Reflection, Resume, Settings,
@@ -73,14 +73,23 @@ export function useActions() {
       moveTo(task: Task, date: string, label: string) {
         return tasks.update(task, { scheduledDate: date }, label, true)
       },
-      /** Delete with Undo instead of a confirmation: a task is cheap to recreate. */
+      /**
+       * Delete with Undo instead of a confirmation: a task is cheap to recreate. The server deletes
+       * its ticked and skipped days too; Undo puts back what `taskRestore` can.
+       */
       remove(task: Task) {
-        return commit('Task deleted', () => api.delete(`/api/tasks/${task.id}`), (_, current) => without(current, 'tasks', task.id), {
+        const restore = taskRestore(task, data.taskCompletions, D.today())
+        return commit('Task deleted', () => api.delete(`/api/tasks/${task.id}`), (_, current) => ({
+          ...without(current, 'tasks', task.id),
+          taskCompletions: current.taskCompletions.filter((c) => c.taskId !== task.id),
+        }), {
           undo: () => void commit('Undone', async () => {
-            const { title, description, priority, areaId, goalId, projectId, opportunityId, courseId, assessmentId, scheduledDate, dueDate, estimatedMinutes } = task
-            const restored = await api.post<Task>('/api/tasks', createBody({ title, description, priority, areaId, goalId, projectId, opportunityId, courseId, assessmentId, scheduledDate, dueDate, estimatedMinutes }))
-            return task.status !== 'todo' ? api.patch<Task>(`/api/tasks/${restored.id}`, { status: task.status }) : restored
-          }, applyItem('tasks')),
+            const created = await api.post<Task>('/api/tasks', createBody(restore.fields))
+            const restored = restore.status !== 'todo' ? await api.patch<Task>(`/api/tasks/${created.id}`, { status: restore.status }) : created
+            const days: TaskCompletion[] = []
+            for (const day of restore.occurrences) days.push(await api.post<TaskCompletion>(`/api/tasks/${created.id}/occurrences`, day))
+            return { restored, days }
+          }, ({ restored, days }, current) => ({ ...upsert(current, 'tasks', restored), taskCompletions: [...current.taskCompletions, ...days] })),
         })
       },
     }
@@ -153,6 +162,19 @@ export function useActions() {
         return commit('Milestone reached', () => api.patch<Milestone>(`/api/milestones/${milestone.id}`, { done: true }), applyItem('milestones'), {
           undo: () => void commit('Undone', () => api.patch<Milestone>(`/api/milestones/${milestone.id}`, { done: false, date: milestone.date }), applyItem('milestones')),
         })
+      },
+      update(milestone: Milestone, changes: { title: string; date: string }, label: string) {
+        return commit(label, () => api.patch<Milestone>(`/api/milestones/${milestone.id}`, changes), applyItem('milestones'))
+      },
+      /** A reached milestone opens again on the day it was reached, which Edit can move. */
+      reopen(milestone: Milestone) {
+        return commit('Reopened', () => api.patch<Milestone>(`/api/milestones/${milestone.id}`, { done: false }), applyItem('milestones'), {
+          undo: () => void commit('Undone', () => api.patch<Milestone>(`/api/milestones/${milestone.id}`, { done: true, date: milestone.date }), applyItem('milestones')),
+        })
+      },
+      /** The screen confirms first. */
+      remove(milestone: Milestone, label: string) {
+        return commit(label, () => api.delete(`/api/milestones/${milestone.id}`), (_, current) => without(current, 'milestones', milestone.id))
       },
     }
 
