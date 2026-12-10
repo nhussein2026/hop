@@ -85,8 +85,8 @@ a.code:hover { background: color-mix(in srgb, var(--primary) 22%, transparent); 
 .mini-agenda li.is-today { background: var(--primary-soft); }
 .mini-agenda li.is-past { opacity: 0.6; }
 .mini-agenda li.is-now { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
-.mini-agenda a.mini-title { color: var(--text); text-decoration: none; }
-.mini-agenda a.mini-title:hover { text-decoration: underline; }
+.mini-agenda a.mini-title, .mini-agenda button.mini-title { color: var(--text); text-decoration: none; text-align: left; }
+.mini-agenda a.mini-title:hover, .mini-agenda button.mini-title:hover { text-decoration: underline; }
 .class-time { display: grid; flex: none; width: 44px; font-size: var(--fs-sm); font-weight: 700; line-height: 1.15; }
 .class-time .faint { font-size: var(--fs-xs); font-weight: 600; }
 

@@ -16,6 +16,8 @@ export interface WeekFacts {
   evidence: string[];
   /** Repeating work, per task: occurrences done, skipped and missed. Missing from reviews before v1.4.0. */
   work?: WorkFacts[];
+  /** Habits that can be skipped, or were: days kept, skipped and missed. Missing from reviews before v1.8.0. */
+  habits?: HabitFacts[];
 }
 
 export interface WorkFacts {
@@ -23,6 +25,16 @@ export interface WorkFacts {
   done: number;
   skipped: number;
   missed: number;
+}
+
+export interface HabitFacts {
+  title: string;
+  /** Days kept: the target, or at least the minimum. */
+  done: number;
+  skipped: number;
+  missed: number;
+  /** The most skipped days in a row, so skips can't quietly replace the habit. */
+  inARow: number;
 }
 
 export interface WeeklyReview {

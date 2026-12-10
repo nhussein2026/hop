@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { setTimezone } from './dates.ts'
-import { calendarCellOrder, eventOccurrences, goalHealth, habitDue, habitMinutes, habitState, habitWeek, monthEnd, targetOn, taskRestore, workBetween, workFacts, workView, zeroLastTime, monthFacts, nextForGoal, reviewMonth, todayPlan } from './rules.ts'
+import { calendarCellOrder, eventOccurrences, goalHealth, habitAmount, habitDue, habitFacts, habitKept, habitMinutes, habitState, habitWeek, monthEnd, targetOn, taskRestore, workBetween, workFacts, workView, zeroLastTime, monthFacts, nextForGoal, reviewMonth, todayPlan, weekFacts } from './rules.ts'
 import type { AgendaItem } from './rules.ts'
-import type { Goal, Habit, HopData, Task } from './types.ts'
+import type { Goal, Habit, HabitCompletion, HopData, Task } from './types.ts'
 
 setTimezone('UTC')
 
@@ -46,14 +46,14 @@ test('reviewMonth offers last month during the first week until it is reviewed',
 
 test('monthFacts counts meaningful days once, however much happened that day', () => {
   const data = empty()
-  const habit = { id: 'h', name: 'Study', frequency: 'daily', targetPerWeek: 7, goalId: null, days: [0, 1, 2, 3, 4, 5, 6], minutes: 30, unit: 'minutes', target: 30, minimum: null, slots: [], active: true, createdAt: stamp, updatedAt: stamp } as Habit
+  const habit = { id: 'h', name: 'Study', frequency: 'daily', targetPerWeek: 7, goalId: null, days: [0, 1, 2, 3, 4, 5, 6], minutes: 30, unit: 'minutes', target: 30, minimum: null, slots: [], skippable: false, active: true, createdAt: stamp, updatedAt: stamp } as Habit
   data.habits = [habit]
   data.tasks = [
     task({ id: 'a', completedAt: '2026-09-03T10:00:00.000Z' }),
     task({ id: 'b', completedAt: '2026-09-03T15:00:00.000Z' }),
     task({ id: 'c', completedAt: '2026-08-31T10:00:00.000Z' }),
   ]
-  data.completions = [{ id: 'c1', habitId: 'h', date: '2026-09-03', amount: null, completedAt: stamp }, { id: 'c2', habitId: 'h', date: '2026-09-10', amount: null, completedAt: stamp }]
+  data.completions = [{ id: 'c1', habitId: 'h', date: '2026-09-03', amount: null, skipped: false, reason: null, completedAt: stamp }, { id: 'c2', habitId: 'h', date: '2026-09-10', amount: null, skipped: false, reason: null, completedAt: stamp }]
 
   const facts = monthFacts(data, '2026-09-01', '2026-10-03')
   assert.equal(facts.tasks, 2)
@@ -76,23 +76,23 @@ test('monthFacts reports goal movement and areas with no activity', () => {
 })
 
 test('habitWeek ignores days before the habit existed and counts today once it is done', () => {
-  const habit = { id: 'h', name: 'Study', frequency: 'daily', targetPerWeek: 7, goalId: null, days: [0, 1, 2, 3, 4, 5, 6], minutes: 30, unit: 'minutes', target: 30, minimum: null, slots: [], active: true, createdAt: '2026-10-09T09:00:00.000Z', updatedAt: stamp } as Habit
+  const habit = { id: 'h', name: 'Study', frequency: 'daily', targetPerWeek: 7, goalId: null, days: [0, 1, 2, 3, 4, 5, 6], minutes: 30, unit: 'minutes', target: 30, minimum: null, slots: [], skippable: false, active: true, createdAt: '2026-10-09T09:00:00.000Z', updatedAt: stamp } as Habit
 
   const fresh = habitWeek(habit, [], '2026-10-09')
   assert.equal(fresh.scheduled, 0)
   assert.equal(fresh.days.filter((d) => d.due).length, 1)
 
-  const doneToday = habitWeek(habit, [{ id: 'c1', habitId: 'h', date: '2026-10-09', amount: null, completedAt: stamp }], '2026-10-09')
+  const doneToday = habitWeek(habit, [{ id: 'c1', habitId: 'h', date: '2026-10-09', amount: null, skipped: false, reason: null, completedAt: stamp }], '2026-10-09')
   assert.equal(doneToday.rate, 100)
 
-  const twoDaysIn = habitWeek(habit, [{ id: 'c1', habitId: 'h', date: '2026-10-09', amount: null, completedAt: stamp }], '2026-10-11')
+  const twoDaysIn = habitWeek(habit, [{ id: 'c1', habitId: 'h', date: '2026-10-09', amount: null, skipped: false, reason: null, completedAt: stamp }], '2026-10-11')
   assert.equal(twoDaysIn.scheduled, 2)
   assert.equal(twoDaysIn.rate, 50)
 })
 
 test('habitWeek still counts completions recorded before the habit’s creation date', () => {
-  const habit = { id: 'h', name: 'Study', frequency: 'daily', targetPerWeek: 7, goalId: null, days: [0, 1, 2, 3, 4, 5, 6], minutes: 30, unit: 'minutes', target: 30, minimum: null, slots: [], active: true, createdAt: '2026-10-09T09:00:00.000Z', updatedAt: stamp } as Habit
-  const week = habitWeek(habit, [{ id: 'c1', habitId: 'h', date: '2026-10-05', amount: null, completedAt: stamp }], '2026-10-10')
+  const habit = { id: 'h', name: 'Study', frequency: 'daily', targetPerWeek: 7, goalId: null, days: [0, 1, 2, 3, 4, 5, 6], minutes: 30, unit: 'minutes', target: 30, minimum: null, slots: [], skippable: false, active: true, createdAt: '2026-10-09T09:00:00.000Z', updatedAt: stamp } as Habit
+  const week = habitWeek(habit, [{ id: 'c1', habitId: 'h', date: '2026-10-05', amount: null, skipped: false, reason: null, completedAt: stamp }], '2026-10-10')
   assert.equal(week.scheduled, 2)
   assert.equal(week.done, 1)
 })
@@ -134,8 +134,9 @@ test('undated tasks stay out of Today’s plan', () => {
   assert.deepEqual(todayPlan(tasks, '2026-10-22').all.map((t) => t.id), ['today'])
 })
 
-const reading = (fields: Partial<Habit> = {}) => ({ id: 'r', name: 'Read 10 pages', frequency: 'daily', targetPerWeek: 7, goalId: null, days: [0, 1, 2, 3, 4, 5, 6], minutes: 20, unit: 'pages', target: 10, minimum: 2, slots: [], active: true, createdAt: '2026-10-01T09:00:00.000Z', updatedAt: stamp, ...fields }) as Habit
-const logged = (date: string, amount: number | null) => ({ id: `c-${date}`, habitId: 'r', date, amount, completedAt: stamp })
+const reading = (fields: Partial<Habit> = {}) => ({ id: 'r', name: 'Read 10 pages', frequency: 'daily', targetPerWeek: 7, goalId: null, days: [0, 1, 2, 3, 4, 5, 6], minutes: 20, unit: 'pages', target: 10, minimum: 2, slots: [], skippable: false, active: true, createdAt: '2026-10-01T09:00:00.000Z', updatedAt: stamp, ...fields }) as Habit
+const logged = (date: string, amount: number | null): HabitCompletion => ({ id: `c-${date}`, habitId: 'r', date, amount, skipped: false, reason: null, completedAt: stamp })
+const skippedOn = (date: string, reason: string | null = null): HabitCompletion => ({ id: `c-${date}`, habitId: 'r', date, amount: null, skipped: true, reason, completedAt: stamp })
 
 test('a day is done at the target, kept at the minimum, and anything less still shows', () => {
   const h = reading()
@@ -166,6 +167,63 @@ test('never zero twice: today warns only after a scheduled day with nothing logg
   assert.equal(zeroLastTime(reading({ createdAt: '2026-10-19T08:00:00.000Z' }), [], '2026-10-19'), false)
 })
 
+/* ---- Skipping a habit ---- */
+// 2026-10-19 is a Monday.
+const gym = (fields: Partial<Habit> = {}) => reading({ name: 'Gym', unit: 'minutes', target: 60, minimum: 15, minutes: 60, days: [1, 3, 5], skippable: true, ...fields })
+
+test('a skipped day is neither kept nor missed, and has nothing logged', () => {
+  const h = gym()
+  assert.equal(habitState(h, [skippedOn('2026-10-19', 'Closed')], '2026-10-19'), 'skipped')
+  assert.equal(habitAmount(h, [skippedOn('2026-10-19')], '2026-10-19'), 0)
+  assert.equal(habitKept(h, [skippedOn('2026-10-19')], '2026-10-19'), false)
+})
+
+test('a skipped day leaves the habit’s percentage instead of lowering it', () => {
+  const h = gym({ createdAt: '2026-10-12T08:00:00.000Z' })
+  // Mon 12, Wed 14, Fri 16, Mon 19 and Wed 21 have happened by Thursday 22 Oct.
+  const completions = [logged('2026-10-12', 60), logged('2026-10-14', 60), skippedOn('2026-10-16'), logged('2026-10-19', 60)]
+  const week = habitWeek(h, completions, '2026-10-22')
+  assert.deepEqual([week.done, week.scheduled, week.skipped, week.rate], [3, 4, 1, 75])
+  assert.equal(week.days.find((d) => d.date === '2026-10-16')?.state, 'skipped')
+})
+
+test('never zero twice passes over skipped days: a skip neither warns nor hides a zero before it', () => {
+  const h = gym({ createdAt: '2026-10-05T08:00:00.000Z' })
+  // Monday 19 Oct: Friday 16 was skipped, so Wednesday 14 decides.
+  assert.equal(zeroLastTime(h, [skippedOn('2026-10-16'), logged('2026-10-14', 60)], '2026-10-19'), false)
+  assert.equal(zeroLastTime(h, [skippedOn('2026-10-16')], '2026-10-19'), true)
+  // Skipping today clears the warning for today.
+  assert.equal(zeroLastTime(h, [skippedOn('2026-10-19')], '2026-10-19'), false)
+})
+
+test('reviews show a skippable habit’s days done, skipped and missed, and skips in a row', () => {
+  const data = empty()
+  const walk = reading({ id: 'w', name: 'Evening walk', unit: 'minutes', target: 20, minimum: null, minutes: 20, days: [0, 1, 2, 3, 4, 5, 6] })
+  data.habits = [gym({ createdAt: '2026-10-05T08:00:00.000Z' }), walk]
+  // Week of Mon 19 Oct: done Monday, skipped Wednesday and Friday; reviewed on Sunday 25.
+  data.completions = [logged('2026-10-19', 60), skippedOn('2026-10-21', 'Ill'), skippedOn('2026-10-23')]
+  const facts = weekFacts(data, '2026-10-19', '2026-10-25')
+  // Only the habit that can be skipped is listed; the walk, never skipped, isn't.
+  assert.deepEqual(facts.habits, [{ title: 'Gym', done: 1, skipped: 2, missed: 0, inARow: 2 }])
+
+  // A skip just before the week counts toward the run: Friday 16, then Monday 19.
+  const across = habitFacts({ habits: [gym({ createdAt: '2026-10-05T08:00:00.000Z' })], completions: [skippedOn('2026-10-16'), skippedOn('2026-10-19'), logged('2026-10-21', 60)] }, '2026-10-19', '2026-10-25', '2026-10-25')
+  assert.deepEqual(across, [{ title: 'Gym', done: 1, skipped: 1, missed: 1, inARow: 2 }])
+
+  // A habit that can't be skipped shows only if it was skipped anyway (before "Can be skipped" was turned off).
+  assert.deepEqual(habitFacts({ habits: [gym({ skippable: false })], completions: [] }, '2026-10-19', '2026-10-25', '2026-10-25'), [])
+})
+
+test('a skipped day is not a check-in and adds no learning time', () => {
+  const data = empty()
+  data.habits = [gym({ createdAt: '2026-09-01T08:00:00.000Z' })]
+  data.completions = [skippedOn('2026-09-07')]
+  const facts = monthFacts(data, '2026-09-01', '2026-10-03')
+  assert.equal(facts.meaningfulDays, 0)
+  assert.equal(facts.learningMin, 0)
+  assert.deepEqual(facts.habits?.[0]?.skipped, 1)
+})
+
 test('learning minutes follow what was done', () => {
   assert.equal(habitMinutes(reading(), { amount: 5 }), 10)
   assert.equal(habitMinutes(reading(), { amount: null }), 20)
@@ -187,7 +245,7 @@ test('a timed habit is due on the days of its times, within their dates, and is 
   assert.equal(habitDue(volunteering, '2026-11-24'), false)
   assert.deepEqual([targetOn(volunteering, '2026-11-23'), targetOn(volunteering, '2026-11-30'), targetOn(volunteering, '2026-11-28')], [90, 45, 120])
   // A tick without an amount is that day's whole length.
-  assert.equal(habitState(volunteering, [{ id: 'c', habitId: 'r', date: '2026-11-28', amount: 60, completedAt: stamp }], '2026-11-28'), 'minimum')
+  assert.equal(habitState(volunteering, [{ id: 'c', habitId: 'r', date: '2026-11-28', amount: 60, skipped: false, reason: null, completedAt: stamp }], '2026-11-28'), 'minimum')
   assert.equal(habitMinutes(volunteering, { amount: null, date: '2026-11-28' }), 120)
   // Counted in pages, a timed habit keeps its one target.
   assert.equal(targetOn(reading({ slots: [{ day: 1, start: '21:00', end: '21:30' }] }), '2026-11-23'), 10)

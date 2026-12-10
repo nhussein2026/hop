@@ -15,6 +15,7 @@ export const habits = sqliteTable('habits', {
   target: integer('target').notNull().default(30),
   minimum: integer('minimum'),
   slots: text('slots', { mode: 'json' }).$type<TimeSlot[]>().notNull().default([]),
+  skippable: integer('skippable', { mode: 'boolean' }).notNull().default(false),
   active: integer('active', { mode: 'boolean' }).notNull().default(true),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),

@@ -7,9 +7,9 @@ import * as D from '../lib/dates.ts'
 import { dayBlocks, dayRows, isTrackHabit } from '../lib/day.ts'
 import type { DayBlock, DayRow } from '../lib/day.ts'
 import { dayProgress } from '../lib/practice.ts'
-import { habitAmount, habitState, habitUnits, plural, targetOn } from '../lib/rules.ts'
+import { habitAmount, habitDay, habitState, habitUnits, plural, targetOn } from '../lib/rules.ts'
 import { navigate } from '../lib/router.ts'
-import { useEditors } from '../editors/editors.tsx'
+import { useEditors, useOpenHabit } from '../editors/editors.tsx'
 import { Icon } from '../components/Icon.tsx'
 import { useActions } from '../store/actions.ts'
 import { useHop } from '../store/store.ts'
@@ -100,19 +100,21 @@ function BlockControl({ block }: { block: DayBlock }) {
   }
   if (block.kind === 'habit' && !isTrackHabit(block.habit, data)) {
     const state = habitState(block.habit, data.completions, today)
-    return <button aria-checked={state === 'done' ? true : state === 'none' ? false : 'mixed'} aria-label={`${state === 'none' ? 'Mark done' : 'Undo'}: ${block.title} today`} className="check" onClick={() => void actions.habits.toggle(block.habit)} role="checkbox" type="button"><Icon name="check" /></button>
+    const open = state === 'none' || state === 'skipped'
+    return <button aria-checked={state === 'done' ? true : open ? false : 'mixed'} aria-label={`${open ? 'Mark done' : 'Undo'}: ${block.title} today`} className="check" onClick={() => void actions.habits.toggle(block.habit)} role="checkbox" type="button"><Icon name="check" /></button>
   }
   return <span aria-hidden="true" className="check day-no-check" />
 }
 
+/** Everything opens to read, about today; a class opens its course and an application's event the application. */
 function BlockTitle({ block }: { block: DayBlock }) {
-  const { data } = useHop()
   const editors = useEditors()
+  const openHabit = useOpenHabit()
   const today = D.today()
   const open = block.kind === 'class' ? () => navigate(`#/itu/courses/${block.course.id}`)
-    : block.kind === 'event' ? () => (block.event.opportunityId ? navigate(`#/career/${block.event.opportunityId}`) : editors.editEvent(block.event, today))
+    : block.kind === 'event' ? () => (block.event.opportunityId ? navigate(`#/career/${block.event.opportunityId}`) : editors.eventPanel(block.event, today))
       : block.kind === 'work' ? () => editors.taskPanel(block.task, today)
-        : isTrackHabit(block.habit, data) ? () => navigate('#/turkish') : () => editors.habit(block.habit)
+        : () => openHabit(block.habit, today)
   return <button className="row-open day-title" onClick={open} type="button">{block.title}</button>
 }
 
@@ -133,8 +135,17 @@ function BlockMeta({ block }: { block: DayBlock }) {
     return <a href="#/turkish">Türkçe · {left ? `${D.minutes(left)} left today` : 'today’s plan is done'}</a>
   }
   const state = habitState(block.habit, data.completions, today)
+  if (state === 'skipped') {
+    const reason = habitDay(block.habit, data.completions, today)?.reason
+    return <><span>Skipped{reason ? ` · ${reason}` : ''}</span><button className="link-btn" onClick={() => void actions.habits.clear(block.habit, 'Skip undone')} type="button">Undo</button></>
+  }
   const amount = habitAmount(block.habit, data.completions, today)
   const target = targetOn(block.habit, today)
   const text = state === 'none' ? habitUnits(block.habit, target) : state === 'done' ? `Done · ${habitUnits(block.habit, amount)}` : `${habitUnits(block.habit, amount)} of ${habitUnits(block.habit, target)}${state === 'minimum' ? ' · minimum kept' : ''}`
-  return <button className="habit-amount" onClick={() => editors.logHabit(block.habit)} type="button">{text}</button>
+  return (
+    <>
+      <button className="habit-amount" onClick={() => editors.logHabit(block.habit)} type="button">{text}</button>
+      {block.habit.skippable && state === 'none' && <button aria-label={`Skip ${block.title} today`} className="link-btn" onClick={() => editors.skipHabit(block.habit)} type="button">Skip today</button>}
+    </>
+  )
 }

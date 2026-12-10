@@ -11,6 +11,9 @@ const titles = z.array(z.string().max(200)).max(200);
 /** Repeating work per task: occurrences done, skipped and missed. */
 export const workFactsSchema = z.array(z.object({ title: z.string().max(200), done: count, skipped: count, missed: count }).strict()).max(50);
 
+/** Habits that can be skipped, or were: days kept, skipped and missed, and the most skips in a row. */
+export const habitFactsSchema = z.array(z.object({ title: z.string().max(200), done: count, skipped: count, missed: count, inARow: count }).strict()).max(50);
+
 const weekFactsSchema = z.object({
   tasks: count,
   habitsPct: z.number().int().min(0).max(100),
@@ -21,6 +24,7 @@ const weekFactsSchema = z.object({
   shipped: titles,
   evidence: titles,
   work: workFactsSchema.optional(),
+  habits: habitFactsSchema.optional(),
 }).strict();
 
 const reviewFields = {

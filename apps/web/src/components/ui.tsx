@@ -101,16 +101,27 @@ export function Dialog({ title, desc, className, children, foot, onClose, onSubm
   const [busy, setBusy] = useState(false)
   const onCloseRef = useRef(onClose)
   useLayoutEffect(() => { onCloseRef.current = onClose })
+  // What had focus before the dialog opened. Kept from the first run: when the effect runs again (React's
+  // development checks), focus is already inside the dialog.
+  const openerRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     const dialog = ref.current!
-    const opener = document.activeElement as HTMLElement | null
+    const active = document.activeElement as HTMLElement | null
+    if (active && !dialog.contains(active)) openerRef.current = active
+    const opener = openerRef.current
+    const below = opener?.closest('dialog')
     dialog.showModal()
     const first = initialFocus ? dialog.querySelector<HTMLElement>(initialFocus) : dialog.querySelector<HTMLElement>('input:not([type=hidden]):not([type=radio]):not([type=checkbox]), textarea, select, input[type=radio]:checked')
     first?.focus()
     const handleClose = () => {
       onCloseRef.current()
       if (opener && document.contains(opener)) opener.focus()
+      // The button that opened it can go once the change shows (Skip becomes Undo), taking focus with
+      // it: then stay in the dialog underneath, so its keys, such as E for Edit, still work.
+      if (below) requestAnimationFrame(() => {
+        if (below.open && (!document.activeElement || document.activeElement === document.body)) (below.querySelector<HTMLElement>('.read-panel') ?? below.querySelector<HTMLElement>('button'))?.focus()
+      })
     }
     dialog.addEventListener('close', handleClose)
     return () => dialog.removeEventListener('close', handleClose)

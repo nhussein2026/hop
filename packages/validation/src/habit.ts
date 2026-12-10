@@ -32,6 +32,7 @@ export const createHabitSchema = z.object({
   target: amount.optional(),
   minimum: amount.nullable().optional(),
   slots: timeSlotsSchema.optional(),
+  skippable: z.boolean().optional(),
 }).strict().superRefine(minimumWithinTarget);
 
 export const updateHabitSchema = z.object({
@@ -43,11 +44,23 @@ export const updateHabitSchema = z.object({
   target: amount.optional(),
   minimum: amount.nullable().optional(),
   slots: timeSlotsSchema.optional(),
+  skippable: z.boolean().optional(),
   active: z.boolean().optional(),
 }).strict().superRefine(minimumWithinTarget);
 
-/** No amount means the whole target was done. Logging again on the same date replaces the amount. */
-export const habitCompletionSchema = z.object({ date, amount: amount.optional() }).strict();
+/**
+ * No amount means the whole target was done. Logging again on the same date replaces it, a skip
+ * included. A skip has no amount, and only a skip has a reason.
+ */
+export const habitCompletionSchema = z.object({
+  date,
+  amount: amount.optional(),
+  skipped: z.boolean().optional(),
+  reason: z.string().trim().min(1).max(100, 'Keep the reason under 100 characters').optional(),
+}).strict().superRefine((value, ctx) => {
+  if (value.skipped && value.amount !== undefined) ctx.addIssue({ code: 'custom', path: ['amount'], message: 'A skipped day has no amount' });
+  if (!value.skipped && value.reason !== undefined) ctx.addIssue({ code: 'custom', path: ['reason'], message: 'Only a skipped day has a reason' });
+});
 
 export const habitCompletionRangeSchema = z.object({ from: date, to: date }).strict().refine(
   (value) => value.from <= value.to,

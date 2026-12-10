@@ -81,7 +81,7 @@ export const bookService = {
   /**
    * Record the page reached on a day. A book on the wish list or dropped is being read again, and
    * the first day logged is when reading started. If the book has a habit and the page moved
-   * forward, the habit is done for that day; `completion` is set only when this call ticked it,
+   * forward, the habit is done for that day, even one skipped; `completion` is set only when this call ticked it,
    * so undoing the log can untick it. A habit counted in pages also gets that day's pages read as
    * its amount, kept up to date by later logs the same day; `tick` is the day's completion after it.
    */
@@ -113,7 +113,8 @@ export const bookService = {
       if (habit?.active && input.page > before) {
         const amount = habit.unit === 'pages' ? input.page - before : null;
         const existing = habitRepository.findCompletion(habit.id, input.date);
-        if (!existing) completion = tick = habitRepository.complete({ id: randomUUID(), habitId: habit.id, date: input.date, amount, completedAt: now });
+        // Reading on a day that was skipped means it happened after all: the skip becomes a tick.
+        if (!existing || existing.skipped) completion = tick = habitRepository.complete({ id: randomUUID(), habitId: habit.id, date: input.date, amount, skipped: false, reason: null, completedAt: now });
         else tick = habit.unit === 'pages' ? habitRepository.complete({ ...existing, amount }) : existing;
       }
     });

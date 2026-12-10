@@ -1,22 +1,23 @@
-// Editors for the things you plan: tasks, habits, goals and events, and the panel a task opens to.
+// Editors for the things you plan: tasks, habits, goals and events, and the panels they open to.
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { NEW_EVENING, NEW_EVENT_START, NEW_SLOT } from '@hop/domain'
 import * as D from '../lib/dates.ts'
 import { readInvite } from '../lib/invite.ts'
 import type { InviteEvent } from '../lib/invite.ts'
-import { capitalize, criteriaLines, habitAmount, habitUnits, isClosed, isRepeating, orgOf, plural, targetOn, workView } from '../lib/rules.ts'
+import { HABIT_HISTORY_DAYS, capitalize, criteriaLines, daysLabel, habitAmount, habitDay, habitDue, habitScheduledOn, habitState, habitUnits, habitWeek, isClosed, isRepeating, orgOf, plural, targetOn, workView } from '../lib/rules.ts'
 import type { WorkDay } from '../lib/rules.ts'
 import { navigate } from '../lib/router.ts'
-import { EVENT_TYPE_OPTIONS, eventTypeDefault } from '../lib/labels.ts'
-import type { Event, Goal, GoalArea, Habit, HabitUnit, Task, TaskPriority, TimeSlot } from '../lib/types.ts'
+import { AGENDA_META, EVENT_TYPE_LABEL, EVENT_TYPE_OPTIONS, eventTypeDefault } from '../lib/labels.ts'
+import type { Event, Goal, GoalArea, Habit, HabitCompletion, HabitUnit, Task, TaskPriority, TimeSlot } from '../lib/types.ts'
 import { useActions } from '../store/actions.ts'
 import type { TaskFields } from '../store/actions.ts'
+import { HabitStrip } from '../components/HabitStrip.tsx'
 import { Icon } from '../components/Icon.tsx'
 import { useConfirm } from '../components/confirm.tsx'
 import { ReadableText } from '../components/ReadableText.tsx'
 import { TimeSlotRows } from '../components/TimeSlots.tsx'
-import { cleanSlots, slotMinutes, slotsLabel, timeSlotsError } from '../lib/schedule.ts'
+import { cleanSlots, slotMinutes, slotsLabel, slotsOn, timeSlotsError } from '../lib/schedule.ts'
 import { Badge, Dialog, Field, FieldError, FilePicker, Menu, Segmented, SubmitButton } from '../components/ui.tsx'
 import type { MenuItem } from '../components/ui.tsx'
 import { useHop } from '../store/store.ts'
@@ -296,7 +297,7 @@ export function HabitEditor({ habit, close }: { habit?: Habit | null; close: () 
     if (unit !== 'minutes' && (!minutes || minutes < 5 || minutes > 240)) next.minutes = 'Use 5 to 240 minutes.'
     setErrors(next)
     if (Object.keys(next).length) return focusFirstInvalid(form)
-    const fields = { name, days: picked, unit, target: target!, minimum, slots: cleanSlots(slots), goalId: String(fd.get('goalId') || '') || null }
+    const fields = { name, days: picked, unit, target: target!, minimum, slots: cleanSlots(slots), goalId: String(fd.get('goalId') || '') || null, skippable: fd.get('skippable') === 'on' }
     const saved = await actions.habits.save(habit ?? null, minutes ? { ...fields, minutes } : fields)
     if (saved) closeDialog(form)
   }
@@ -341,6 +342,10 @@ export function HabitEditor({ habit, close }: { habit?: Habit | null; close: () 
           {unit !== 'minutes' && <Field defaultValue={habit?.minutes ?? 20} error={errors.minutes} hint="For your learning time." label="About how many minutes?" max={240} min={5} name="minutes" type="number" />}
         </div>
         <Field defaultValue={habit?.goalId ?? ''} label="Supports goal" name="goalId" options={goals} type="select" />
+        <label className="switch">
+          <span><strong>Can be skipped</strong><span className="xs muted" style={{ display: 'block' }}>For a day it can’t happen at all: a cancelled session, a closed gym. A skipped day isn’t missed. Leave it off for a daily practice; a bad day has the minimum.</span></span>
+          <input defaultChecked={habit?.skippable ?? false} name="skippable" role="switch" type="checkbox" />
+        </label>
       </div>
     </Dialog>
   )
@@ -377,6 +382,154 @@ export function LogHabit({ habit, close }: { habit: Habit; close: () => void }) 
         <Field defaultValue={current || ''} error={error} label={`${UNIT_OPTIONS.find(([value]) => value === habit.unit)![1]} today`} max={1000} min={1} name="amount" type="number" />
       </div>
     </Dialog>
+  )
+}
+
+const SKIP_REASONS = ['Cancelled', 'Ill', 'Travelling']
+
+/** Skip today, on a habit that can be skipped, with an optional reason. Undo is in the toast. */
+export function SkipHabit({ habit, close }: { habit: Habit; close: () => void }) {
+  const actions = useActions()
+
+  async function save(form: HTMLFormElement | null, reason: string) {
+    if (await actions.habits.skip(habit, reason || null) && form) closeDialog(form)
+  }
+
+  return (
+    <Dialog
+      className="dialog-sm"
+      desc="For a day it can’t happen at all. A skipped day isn’t missed: it counts neither for nor against the habit."
+      foot={<><button className="btn" data-close type="button">Cancel</button><SubmitButton>Skip today</SubmitButton></>}
+      initialFocus=".skip-reasons .btn"
+      onClose={close}
+      onSubmit={(form) => save(form, formText(form, 'reason'))}
+      title={`Skip ${habit.name} today?`}
+    >
+      <div className="form-grid">
+        <div aria-label="Skip with a reason" className="btn-row skip-reasons" role="group">
+          {SKIP_REASONS.map((reason) => <button className="btn btn-sm" key={reason} onClick={(event) => void save(event.currentTarget.form, reason)} type="button">{reason}</button>)}
+        </div>
+        <Field label="Or another reason" maxLength={100} name="reason" optional placeholder="e.g. Holiday" />
+      </div>
+    </Dialog>
+  )
+}
+
+/**
+ * A habit to read, about the day it was opened from: that day's time and target and how it went.
+ * Today has the row's actions (Done, Log how much, and Skip on a habit that can be skipped), each
+ * with Undo; other days are read-only. Nothing about the habit changes without Edit.
+ */
+export function HabitPanel({ habit: opened, date, close }: { habit: Habit; date: string; close: () => void }) {
+  const { data } = useHop()
+  const actions = useActions()
+  const { open } = useDialogs()
+  const habit = data.habits.find((h) => h.id === opened.id) ?? opened
+  const today = D.today()
+  const week = habitWeek(habit, data.completions, today)
+  const goal = data.goals.find((g) => g.id === habit.goalId)
+  const edit = () => open((closeForm) => <HabitEditor close={closeForm} habit={habit} />)
+
+  const facts: [string, ReactNode][] = [
+    [habit.slots.length ? 'Times' : 'Days', <span className="num">{habit.slots.length ? slotsLabel(habit.slots) : daysLabel(habit.days)}</span>],
+    // Timed and counted in minutes, each day's target is the length of that day's times.
+    ['Target', habit.unit === 'minutes' && habit.slots.length ? 'The length of each day’s times' : habitUnits(habit, habit.target)],
+  ]
+  if (habit.minimum !== null) facts.push(['Minimum', `${habitUnits(habit, habit.minimum)}, for a bad day`])
+  facts.push(['Last 4 weeks', week.scheduled
+    ? `${week.done} of ${plural(week.scheduled, 'day')} kept (${week.rate}%)${week.minimum ? `, ${week.minimum} at the minimum` : ''}${week.skipped ? `; ${week.skipped} skipped` : ''}`
+    : 'New: no full day yet'])
+  if (habit.skippable) facts.push(['Skipping', 'Allowed, on a day it can’t happen at all'])
+  if (!habit.active) facts.push(['Status', 'Paused. Its history is kept.'])
+
+  return (
+    <Dialog
+      className="drawer"
+      foot={<>
+        <Menu items={[{ label: habit.active ? 'Pause habit' : 'Resume habit', icon: habit.active ? 'pause' : 'play', onSelect: () => void actions.habits.setActive(habit, !habit.active) }]} label={`More actions for ${habit.name}`} />
+        <span className="spacer" />
+        <button className="btn" data-close type="button">Close</button>
+        <button aria-keyshortcuts="E" className="btn btn-primary" onClick={edit} type="button"><Icon className="icon-sm" name="edit" />Edit</button>
+      </>}
+      initialFocus=".read-panel"
+      lead={<span aria-hidden="true" className="type-tile"><Icon name="leaf" /></span>}
+      onClose={close}
+      onKeyDown={(event) => { if (isEditKey(event)) { event.preventDefault(); edit() } }}
+      title={habit.name}
+    >
+      <div className="read-panel stack" tabIndex={-1}>
+        <HabitDayPanel date={date} habit={habit} />
+        <dl className="facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <section aria-labelledby="habit-week-h" className="section">
+          <h3 className="group-label" id="habit-week-h">Last 7 days</h3>
+          <HabitStrip className="habit-panel-strip" habit={habit} summary={false} />
+        </section>
+        {goal && (
+          <section aria-labelledby="habit-goal-h" className="section">
+            <h3 className="group-label" id="habit-goal-h">Supports</h3>
+            <ul className="link-list"><li><a data-close href={`#/goals/${goal.id}`}><Icon className="icon-sm" name="goals" />{goal.name}</a></li></ul>
+          </section>
+        )}
+      </div>
+    </Dialog>
+  )
+}
+
+/** "Done", "Minimum kept · 15 min", "Skipped · Ill", "Missed"… for the day a habit panel is about. */
+function habitDayLabel(habit: Habit, completions: HabitCompletion[], date: string, today: string): { label: string; tone?: string; icon?: string } {
+  const state = habitState(habit, completions, date)
+  const amount = habitAmount(habit, completions, date)
+  const scheduled = habitScheduledOn(habit, date) && date >= D.ymdOf(habit.createdAt)
+  if (date > today) return { label: habitScheduledOn(habit, date) ? 'Scheduled' : 'Not scheduled' }
+  if (date < D.addDays(today, -HABIT_HISTORY_DAYS)) return { label: 'Not shown this far back' }
+  if (state === 'skipped') {
+    const reason = habitDay(habit, completions, date)?.reason
+    return { label: `Skipped${reason ? ` · ${reason}` : ''}` }
+  }
+  if (state === 'done') return { label: amount === targetOn(habit, date) ? 'Done' : `Done · ${habitUnits(habit, amount)}`, tone: 'success', icon: 'check' }
+  if (state === 'minimum') return { label: `Minimum kept · ${habitUnits(habit, amount)}`, tone: 'success', icon: 'check' }
+  if (state === 'some') return { label: `Some · ${habitUnits(habit, amount)}` }
+  if (date === today && !habit.active) return { label: 'Paused' }
+  if (!scheduled) return { label: date === today ? 'Not scheduled today' : 'Not scheduled' }
+  return date === today ? { label: 'Not done yet' } : { label: 'Missed', tone: 'warning' }
+}
+
+/** The day a habit panel is about: its time, target and state, and today's actions with Undo. */
+function HabitDayPanel({ habit, date }: { habit: Habit; date: string }) {
+  const { data } = useHop()
+  const actions = useActions()
+  const { open } = useDialogs()
+  const today = D.today()
+  const state = habitState(habit, data.completions, date)
+  const target = targetOn(habit, date)
+  const times = slotsOn(habit.slots, date).map((slot) => `${slot.start}–${slot.end}`)
+  const minimum = habit.minimum !== null && habit.minimum < target ? `, minimum ${habitUnits(habit, habit.minimum)}` : ''
+  const { label, tone, icon } = habitDayLabel(habit, data.completions, date, today)
+  // Only today can be ticked, logged or skipped; other days are read-only.
+  const actionable = date === today && habitDue(habit, today)
+
+  return (
+    <section aria-label={D.long(date)} className={`work-day${state === 'done' || state === 'minimum' ? ' is-done' : ''}`}>
+      <div className="work-day-text">
+        <strong>{D.long(date)}</strong>
+        <span className="num">{[...times, `${habitUnits(habit, target)}${minimum}`].join(' · ')}</span>
+        <Badge icon={icon ?? null} tone={tone}>{label}</Badge>
+      </div>
+      {actionable && (
+        <div className="btn-row">
+          {state === 'none'
+            ? <>
+                <button className="btn btn-sm btn-primary" onClick={() => void actions.habits.toggle(habit)} type="button"><Icon className="icon-sm" name="check" />Done</button>
+                <button className="btn btn-sm" onClick={() => open((closeLog) => <LogHabit close={closeLog} habit={habit} />)} type="button">Log how much</button>
+                {habit.skippable && <button className="btn btn-sm" onClick={() => open((closeSkip) => <SkipHabit close={closeSkip} habit={habit} />)} type="button">Skip</button>}
+              </>
+            : <>
+                <button className="btn btn-sm" onClick={() => void actions.habits.clear(habit, state === 'skipped' ? 'Skip undone' : 'Habit unchecked for today')} type="button">Undo</button>
+                {state !== 'skipped' && <button className="btn btn-sm" onClick={() => open((closeLog) => <LogHabit close={closeLog} habit={habit} />)} type="button">Log how much</button>}
+              </>}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -572,6 +725,105 @@ export function EventEditor({ date: initialDate, event, occurrence, close }: { d
           <Field defaultValue={draft.description ?? ''} id="ev-notes" label="Notes" name="notes" optional type="textarea" />
           <p className="xs muted">A class that repeats every week? <a data-close href="#/itu/courses">Add it as a course</a>, and its classes show on the calendar.</p>
         </div>
+      </div>
+    </Dialog>
+  )
+}
+
+/**
+ * An event of your own to read. Opened from a day, it's about that date: its time, and for a
+ * repeating event Skip this one, with Undo. Nothing else changes without Edit, which opens the
+ * form over the panel; saving comes back to it.
+ */
+export function EventPanel({ event: opened, date, close }: { event: Event; date?: string; close: () => void }) {
+  const { data } = useHop()
+  const actions = useActions()
+  const confirm = useConfirm()
+  const { open } = useDialogs()
+  const panel = useRef<HTMLDivElement>(null)
+  const live = data.events.find((e) => e.id === opened.id)
+  const event = live ?? opened
+  const today = D.today()
+  // A one-off event is about its own date, even after Edit moved it; a repeating one about the day it was opened from.
+  const day = event.repeat ? date ?? null : event.date
+
+  // Deleted, here or from its form: there's nothing left to read.
+  useEffect(() => {
+    if (!live) panel.current?.closest('dialog')?.close()
+  }, [live])
+
+  const edit = () => open((closeForm) => <EventEditor close={closeForm} event={event} occurrence={event.repeat && day ? day : undefined} />)
+
+  async function remove() {
+    const ok = await confirm({ title: event.repeat ? 'Delete every date of this event?' : 'Delete this event?', body: event.repeat ? `“${event.title}” and all its weekly dates leave the calendar. To drop one date, use Skip this one.` : `“${event.title}” leaves the calendar.`, confirmLabel: 'Delete', tone: 'danger' })
+    if (ok) void actions.plan.removeEvent(event)
+  }
+
+  const times = event.repeat
+    ? day ? slotsOn(event.repeat, day).map((slot) => `${slot.start}–${slot.end}`).join(', ') : ''
+    : event.startTime ? `${event.startTime}${event.endTime ? `–${event.endTime}` : ''}` : 'All day'
+  const skipped = Boolean(event.repeat && day && event.skips.includes(day))
+
+  const facts: [string, ReactNode][] = []
+  if (!event.repeat) facts.push(['When', <span className="num">{D.withDay(event.date)}, {times}</span>])
+  else {
+    facts.push(['Repeats', <span className="num">Every week: {slotsLabel(event.repeat)}</span>])
+    if (event.date > today) facts.push(['Starts', D.long(event.date)])
+  }
+
+  const goal = data.goals.find((g) => g.id === event.goalId)
+  const project = data.projects.find((p) => p.id === event.projectId)
+  const opportunity = data.opportunities.find((o) => o.id === event.opportunityId)
+  const links: [string, string, string][] = [
+    ...(goal ? [['goals', goal.name, `#/goals/${goal.id}`] as [string, string, string]] : []),
+    ...(project ? [['code', project.name, `#/growth/projects?project=${project.id}`] as [string, string, string]] : []),
+    ...(opportunity ? [['career', `${orgOf(opportunity)}: ${opportunity.title}`, `#/career/${opportunity.id}`] as [string, string, string]] : []),
+  ]
+  const [icon] = AGENDA_META[event.type] ?? AGENDA_META.event!
+
+  return (
+    <Dialog
+      className="drawer"
+      desc={EVENT_TYPE_LABEL[event.type]}
+      foot={<>
+        <Menu items={[{ label: 'Delete event', icon: 'trash', onSelect: () => void remove(), danger: true }]} label={`More actions for ${event.title}`} />
+        <span className="spacer" />
+        <button className="btn" data-close type="button">Close</button>
+        <button aria-keyshortcuts="E" className="btn btn-primary" onClick={edit} type="button"><Icon className="icon-sm" name="edit" />Edit</button>
+      </>}
+      initialFocus=".read-panel"
+      lead={<span aria-hidden="true" className="type-tile"><Icon name={icon} /></span>}
+      onClose={close}
+      onKeyDown={(e) => { if (isEditKey(e)) { e.preventDefault(); edit() } }}
+      title={event.title}
+    >
+      <div className="read-panel stack" ref={panel} tabIndex={-1}>
+        {event.repeat && day && (
+          <section aria-label={D.long(day)} className="work-day">
+            <div className="work-day-text">
+              <strong>{D.withDay(day)}{times ? `, ${times}` : ''}</strong>
+              {skipped && <Badge>Skipped</Badge>}
+            </div>
+            <div className="btn-row">
+              {skipped
+                ? <button className="btn btn-sm" onClick={() => void actions.plan.unskipEvent(event, day)} type="button">Undo</button>
+                : <button className="btn btn-sm" onClick={() => void actions.plan.skipEvent(event, day)} type="button">Skip this one</button>}
+            </div>
+          </section>
+        )}
+        {facts.length > 0 && <dl className="facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+        {event.description && (
+          <section aria-labelledby="event-notes-h" className="section">
+            <h3 className="group-label" id="event-notes-h">Notes</h3>
+            <ReadableText text={event.description} />
+          </section>
+        )}
+        {links.length > 0 && (
+          <section aria-labelledby="event-links-h" className="section">
+            <h3 className="group-label" id="event-links-h">Linked to</h3>
+            <ul className="link-list">{links.map(([linkIcon, label, href]) => <li key={href}><a data-close href={href}><Icon className="icon-sm" name={linkIcon} />{label}</a></li>)}</ul>
+          </section>
+        )}
       </div>
     </Dialog>
   )

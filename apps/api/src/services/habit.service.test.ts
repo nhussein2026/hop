@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createHabitSchema, habitCompletionSchema } from '@hop/validation';
+import { createHabitSchema, habitCompletionSchema, updateHabitSchema } from '@hop/validation';
 
 import { InvalidInputError } from '../errors.js';
 import { bookService } from './book.service.js';
@@ -88,4 +88,64 @@ test('a timed habit happens on the days of its times', () => {
   assert.deepEqual(habitService.update(habit.id, { days: [0] })?.days, [1, 6]);
   assert.deepEqual(habitService.update(habit.id, { slots: [], days: [2, 4] })?.days, [2, 4]);
   assert.deepEqual(habitService.create({ name: 'Untimed' }).slots, []);
+});
+
+test('a habit can be skipped only when it is marked "Can be skipped", and only on a day it happens', () => {
+  const walk = habitService.create({ name: 'Evening walk', days: [1, 2, 3, 4, 5] });
+  assert.equal(walk.skippable, false);
+  assert.throws(() => habitService.skip(walk.id, '2026-11-02'), InvalidInputError);
+
+  const gym = habitService.create({ name: 'Gym', days: [1, 3, 5], skippable: true });
+  // 2026-11-03 is a Tuesday: Gym doesn't happen then.
+  assert.throws(() => habitService.skip(gym.id, '2026-11-03'), InvalidInputError);
+
+  const skipped = habitService.skip(gym.id, '2026-11-02', 'Closed');
+  assert.deepEqual([skipped?.skipped, skipped?.reason, skipped?.amount], [true, 'Closed', null]);
+  assert.equal(habitService.skip('missing-habit', '2026-11-02'), undefined);
+});
+
+test('a timed habit is skipped on the days of its times', () => {
+  const course = habitService.create({ name: 'Weekend course', slots: [{ day: 6, start: '10:00', end: '12:00', until: '2026-11-30' }], skippable: true });
+  assert.equal(habitService.skip(course.id, '2026-11-07')?.skipped, true);
+  // After its last date it no longer happens.
+  assert.throws(() => habitService.skip(course.id, '2026-12-05'), InvalidInputError);
+});
+
+test('ticking or logging a skipped day replaces the skip, and undo removes it', () => {
+  const gym = habitService.create({ name: 'Gym', days: [1, 3, 5], skippable: true });
+  habitService.skip(gym.id, '2026-11-02', 'Closed');
+
+  const done = habitService.complete(gym.id, '2026-11-02');
+  assert.deepEqual([done?.skipped, done?.reason, done?.amount], [false, null, null]);
+
+  habitService.skip(gym.id, '2026-11-02');
+  assert.equal(habitService.complete(gym.id, '2026-11-02', 20)?.amount, 20);
+  assert.equal(habitService.getCompletions('2026-11-02').filter((c) => c.habitId === gym.id).length, 1);
+
+  habitService.skip(gym.id, '2026-11-02');
+  assert.equal(habitService.uncomplete(gym.id, '2026-11-02'), true);
+  assert.equal(habitService.getCompletions('2026-11-02').filter((c) => c.habitId === gym.id).length, 0);
+});
+
+test('"Can be skipped" is set on create and changed on update', () => {
+  const habit = habitService.create({ name: 'Volunteering', skippable: true });
+  assert.equal(habit.skippable, true);
+  assert.equal(habitService.update(habit.id, { skippable: false })?.skippable, false);
+  assert.equal(updateHabitSchema.safeParse({ skippable: 'yes' }).success, false);
+});
+
+test('a skip has no amount, and only a skip has a reason', () => {
+  assert.equal(habitCompletionSchema.safeParse({ date: '2026-11-02', skipped: true, reason: 'Ill' }).success, true);
+  assert.equal(habitCompletionSchema.safeParse({ date: '2026-11-02', skipped: true, amount: 10 }).success, false);
+  assert.equal(habitCompletionSchema.safeParse({ date: '2026-11-02', reason: 'Ill' }).success, false);
+  assert.equal(habitCompletionSchema.safeParse({ date: '2026-11-02', skipped: true, reason: 'x'.repeat(101) }).success, false);
+});
+
+test('reading on a skipped day ticks the reading habit after all', () => {
+  const habit = habitService.create({ name: 'Morning reading', unit: 'pages', target: 10, days: [0, 1, 2, 3, 4, 5, 6], skippable: true });
+  const book = bookService.create({ title: 'A short novel', habitId: habit.id });
+  habitService.skip(habit.id, '2026-11-02', 'Travelling');
+
+  const logged = bookService.log(book.id, { date: '2026-11-02', page: 12 })!;
+  assert.deepEqual([logged.tick?.skipped, logged.tick?.amount, logged.completion?.id], [false, 12, logged.tick?.id]);
 });

@@ -88,10 +88,12 @@ const habitRow = z.object({
   id, name: text, frequency: z.enum(HABIT_FREQUENCIES), targetPerWeek: z.number().int(), goalId: optionalText,
   days: z.array(z.number().int().min(0).max(6)).default([0, 1, 2, 3, 4, 5, 6]), minutes: z.number().int().default(30),
   unit: z.enum(HABIT_UNITS).default('minutes'), target: optionalInteger.default(null), minimum: optionalInteger.default(null), slots: z.array(timeSlotRow).default([]),
-  active: z.boolean(), ...timestamps,
+  skippable: flag.default(false), active: z.boolean(), ...timestamps,
 }).strict().transform((row) => ({ ...row, target: row.target ?? row.minutes })); // Before amounts, a habit's target was its minutes.
 
-const habitCompletionRow = z.object({ id, habitId: id, date: text, amount: optionalInteger.default(null), completedAt: text }).strict();
+const habitCompletionRow = z.object({
+  id, habitId: id, date: text, amount: optionalInteger.default(null), skipped: flag.default(false), reason: optionalText.default(null), completedAt: text,
+}).strict();
 
 const eventRow = z.object({
   id, title: text, description: optionalText, type: z.enum(EVENT_TYPES), date: text, startTime: optionalText, endTime: optionalText,

@@ -7,8 +7,8 @@ Written 2026-10-24, from a list of requests kept in Hop's own Notes. This file i
 | A | [Habit amounts and minimums](#a-habit-amounts-and-minimums): log how much you did, a minimum per habit, "never zero twice", a clearer done state | Items 2, 3 | **v1.3.0** | Medium (all layers, migration, backups) |
 | B | [Radar: edit, To explore, Website](#b-radar-edit-to-explore-website) | Items 1, 8 | **v1.3.0** | Small |
 | C | [Classes on the calendar](#c-classes-on-the-calendar): weekly class times on Calendar and Today, any course | Item 6 | **v1.3.0** | Small to medium |
-| D | [Ventures and project editing](#d-ventures-and-project-editing): a project kind, a progress log, a drawer that edits everything | Item 4 | v1.9.0 (moved 2026-11-18 and 2026-12-02) | Medium |
-| E | [Job sources](#e-job-sources): career sites you check again and again, in Career | Item 7 | v1.9.0 (moved 2026-11-18 and 2026-12-02) | Small to medium |
+| D | [Ventures and project editing](#d-ventures-and-project-editing): a project kind, a progress log, a drawer that edits everything | Item 4 | v1.10.0 (moved 2026-11-18, 2026-12-02 and 2026-12-09) | Medium |
+| E | [Job sources](#e-job-sources): career sites you check again and again, in Career | Item 7 | v1.10.0 (moved 2026-11-18, 2026-12-02 and 2026-12-09) | Small to medium |
 | F | [Repeating events](#f-repeating-events): weekly meetings | Backlog | v1.4.0, in the [week plan](2026-10-week-plan.md#w4-repeating-events) | Small to medium |
 | G | [Citations and references](#g-citations-and-references), in a method of their own | Item 5 | Not set: needs a conversation first | Unknown |
 | — | [Not building](#not-building) | | Decided against | — |

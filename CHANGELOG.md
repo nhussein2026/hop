@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-09
+
+### Added
+
+- A habit can be marked **Can be skipped** (off by default), for days it can't happen at all: a cancelled session, a closed gym. Its row then has Skip beside the tick (Skip today on Your day), with an optional reason such as Cancelled, Ill or Travelling, and Undo. A skipped day isn't missed: it leaves the habit's percentage, doesn't count toward "missed last time", and shows as Skipped in the last seven days, the calendar's day panel and the habit panel.
+- Weekly and monthly reviews list each habit that can be skipped, or was: "Gym: 3 done, 1 skipped, 0 missed". Skipping the same habit twice or more in a row is called out.
+
+### Changed
+
+- Clicking a habit's name opens it to read, not to edit: Your day, Today's Habits, Plan → Habits, a goal's page, the Timetable and a Calendar day's Habits. The panel is about the day it was opened from: that day's time, target and how it went (Done, Minimum kept, Some, Not done yet, Missed, Skipped or Scheduled). Today it has Done, Log how much and Skip, each with Undo; other days are read-only. Below: its days and times, target and minimum, the last four weeks, the last seven days and the goal it supports. Edit (or `E`) opens the form and Save comes back to the panel; Pause and Resume are in its ⋯ menu. New habit and ⋯ → Edit habit still open the form, and a habit with a page of its own, such as the language track's, still opens that page.
+- Clicking an event of your own opens it to read: Your day, Today's Coming up, a Calendar day and the Timetable. It shows its type, that day's date and time, its weekly times if it repeats, its notes with lists, links and bold, and what it's linked to. A repeating event opened from a day has Skip this one for that date, with Undo. Edit (or `E`) opens the form and Save comes back to the panel; Delete is in its ⋯ menu and asks first. An event linked to an application still opens the application. Items in Today's Coming up open too, the way they do in the Calendar.
+
 ## [1.7.0] - 2026-12-04
 
 ### Added
@@ -187,7 +199,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - `deploy/update.sh` installs the newest release (the highest `vX.Y.Z` tag) instead of the newest commit on `master`. It refuses to take Hop back to an older release, and after the restart it checks that the new version is the one answering.
 
-[Unreleased]: https://github.com/nhussein2026/hop/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/nhussein2026/hop/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/nhussein2026/hop/releases/tag/v1.8.0
 [1.7.0]: https://github.com/nhussein2026/hop/releases/tag/v1.7.0
 [1.6.0]: https://github.com/nhussein2026/hop/releases/tag/v1.6.0
 [1.5.5]: https://github.com/nhussein2026/hop/releases/tag/v1.5.5

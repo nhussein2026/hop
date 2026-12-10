@@ -107,6 +107,7 @@ export type {
   GoalWithDetails as Goal,
   Habit,
   HabitCompletion,
+  HabitFacts,
   HabitUnit,
   Interaction,
   Milestone,

@@ -1,4 +1,4 @@
-import type { WorkFacts } from './weekly-review.js';
+import type { HabitFacts, WorkFacts } from './weekly-review.js';
 import type { EntityId, ISODate, ISODateTime } from './common.js';
 import type { GoalArea } from './goal.js';
 
@@ -32,6 +32,8 @@ export interface MonthFacts {
   neglectedAreas: GoalArea[];
   /** Repeating work, per task. Missing from reviews before v1.4.0. */
   work?: WorkFacts[];
+  /** Habits that can be skipped, or were. Missing from reviews before v1.8.0. */
+  habits?: HabitFacts[];
 }
 
 export interface MonthlyReview {

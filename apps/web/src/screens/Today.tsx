@@ -2,8 +2,9 @@
 // habits. The side shows what needs a decision soon, then the horizon.
 import { Fragment, useState } from 'react'
 import * as D from '../lib/dates.ts'
-import { STAGE_LABEL, agenda, agendaLabel, attention, goalHealth, goalProgress, habitDue, habitKept, nextForGoal, orgOf, plural, todayPlan, weekFacts } from '../lib/rules.ts'
+import { STAGE_LABEL, agenda, agendaHref, agendaLabel, attention, goalHealth, goalProgress, habitDue, habitKept, habitState, nextForGoal, orgOf, plural, todayPlan, weekFacts } from '../lib/rules.ts'
 import type { Habit, Task } from '../lib/types.ts'
+import type { AgendaItem } from '../lib/rules.ts'
 import { useActions } from '../store/actions.ts'
 import { useEditors } from '../editors/editors.tsx'
 import { Icon, Pad } from '../components/Icon.tsx'
@@ -49,6 +50,8 @@ export function Today() {
   // Habits with a time today are in Your day; the Habits section keeps the rest.
   const untimedToday = habitsToday.filter((h) => !slotsOn(h.slots, today).length)
   const habitsDone = habitsToday.filter((h) => habitKept(h, data.completions, today)).length
+  // A habit skipped today is neither done nor still to do.
+  const habitsCounted = habitsToday.filter((h) => habitState(h, data.completions, today) !== 'skipped').length
   const attentionItems = attention(data, today)
   const urgent = attentionItems.filter((item) => item.level === 'critical').length
   // Courses, books in hand or a language track are enough to make Today useful: they all show here.
@@ -78,7 +81,7 @@ export function Today() {
         {!fresh && (
           <dl aria-label="Today so far" className="today-stats">
             <div><dt>Tasks done</dt><dd className="num">{doneToday.length}</dd></div>
-            <div><dt>Habits</dt><dd className="num">{habitsDone}<span className="faint">/{habitsToday.length}</span></dd></div>
+            <div><dt>Habits</dt><dd className="num">{habitsDone}<span className="faint">/{habitsCounted}</span></dd></div>
             <div><dt>Learning</dt><dd className="num">{learningMin ? D.minutes(learningMin) : '0 min'}</dd></div>
           </dl>
         )}
@@ -207,7 +210,7 @@ function BlockStep({ habit }: { habit: Habit }) {
   const editors = useEditors()
   const today = D.today()
   const goal = habit.goalId ? data.goals.find((g) => g.id === habit.goalId) : undefined
-  if (!goal || !habitDue(habit, today) || habitKept(habit, data.completions, today)) return null
+  if (!goal || !habitDue(habit, today) || habitState(habit, data.completions, today) === 'skipped' || habitKept(habit, data.completions, today)) return null
   const { next, open } = nextForGoal(goal.id, data.tasks, ui.skipped)
   if (!next) return null
   const started = next.status === 'in_progress'
@@ -342,6 +345,7 @@ function ClassesToday() {
   )
 }
 
+/** The next seven days without tasks. An event of your own opens to read; an application's or a review's opens its page. */
 function ComingUp() {
   const { data } = useHop()
   const today = D.today()
@@ -355,12 +359,20 @@ function ComingUp() {
         ? <ol className="mini-agenda">{groups.flatMap((group) => group.items.map((item, index) => (
             <li key={`${group.date}-${index}`}>
               <DateChip date={group.date} />
-              <span className="mini-main"><span className="mini-title">{item.title}</span><span className="xs muted">{agendaLabel(item)}{item.time ? `, ${item.time}` : ''}</span></span>
+              <span className="mini-main"><ComingUpTitle item={item} /><span className="xs muted">{agendaLabel(item)}{item.time ? `, ${item.time}` : ''}</span></span>
             </li>
           )))}</ol>
         : <p className="small muted">No interviews, deadlines or events in the next 7 days.</p>}
     </section>
   )
+}
+
+function ComingUpTitle({ item }: { item: AgendaItem }) {
+  const editors = useEditors()
+  const href = agendaHref(item)
+  if (href) return <a className="mini-title" href={href}>{item.title}</a>
+  if (item.kind === 'event') return <button className="link-btn mini-title" onClick={() => editors.eventPanel(item.ref, item.date)} type="button">{item.title}</button>
+  return <span className="mini-title">{item.title}</span>
 }
 
 function GoalsMini() {

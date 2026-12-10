@@ -82,7 +82,7 @@ test('migrateDatabase creates every table in a new database and is idempotent', 
     'wallets',
     'weekly_reviews',
   ]);
-  assert.equal(appliedMigrations(sqlite).length, 16);
+  assert.equal(appliedMigrations(sqlite).length, 17);
 });
 
 test('migrateDatabase baselines a pre-migration database without touching its data', () => {
@@ -93,7 +93,7 @@ test('migrateDatabase baselines a pre-migration database without touching its da
   migrateDatabase(sqlite, migrationsFolder);
 
   // The initial migration is recorded without running; later migrations still apply.
-  assert.deepEqual(appliedMigrations(sqlite).map((name) => String(name).slice(15)), ['initial', 'auth', 'features', 'resume_files_goal_criteria', 'monthly_reviews', 'university_and_radar', 'reading_shelf', 'language_track', 'notes_and_accounts', 'proven_skills', 'language_checks', 'course_provider_and_dates', 'habit_amounts_and_tiers', 'week_plan', 'money', 'subscription_autolog']);
+  assert.deepEqual(appliedMigrations(sqlite).map((name) => String(name).slice(15)), ['initial', 'auth', 'features', 'resume_files_goal_criteria', 'monthly_reviews', 'university_and_radar', 'reading_shelf', 'language_track', 'notes_and_accounts', 'proven_skills', 'language_checks', 'course_provider_and_dates', 'habit_amounts_and_tiers', 'week_plan', 'money', 'subscription_autolog', 'habit_skips']);
   assert.deepEqual(sqlite.prepare('SELECT name FROM goals').all().map((row) => row.name), ['Kept goal']);
 });
 
@@ -151,6 +151,28 @@ test('the habit-amounts migration gives every habit its minutes as its target, a
     assert.deepEqual({ ...sqlite.prepare('SELECT unit, target, minimum, minutes FROM habits').get() }, { unit: 'minutes', target: 50, minimum: null, minutes: 50 });
     assert.equal(sqlite.prepare('SELECT amount FROM habit_completions').get()?.amount, null);
     assert.equal(sqlite.prepare('SELECT tier FROM practice_activities').get()?.tier, 'standard');
+  } finally {
+    sqlite.close();
+    rmSync(earlier, { recursive: true, force: true });
+  }
+});
+
+test('the habit-skips migration leaves every habit unskippable and every tick a tick', () => {
+  const earlier = mkdtempSync(join(tmpdir(), 'hop-migrations-'));
+  const sqlite = new DatabaseSync(':memory:');
+
+  try {
+    for (const name of readdirSync(migrationsFolder).filter((name) => !name.endsWith('_habit_skips'))) {
+      cpSync(join(migrationsFolder, name), join(earlier, name), { recursive: true });
+    }
+    migrateDatabase(sqlite, earlier);
+    sqlite.exec("INSERT INTO habits (id, name, created_at, updated_at) VALUES ('h1', 'Gym', '2026-11-01', '2026-11-01')");
+    sqlite.exec("INSERT INTO habit_completions (id, habit_id, date, amount, completed_at) VALUES ('c1', 'h1', '2026-11-02', 20, '2026-11-02T20:00:00.000Z')");
+
+    migrateDatabase(sqlite, migrationsFolder);
+
+    assert.equal(sqlite.prepare('SELECT skippable FROM habits').get()?.skippable, 0);
+    assert.deepEqual({ ...sqlite.prepare('SELECT amount, skipped, reason FROM habit_completions').get() }, { amount: 20, skipped: 0, reason: null });
   } finally {
     sqlite.close();
     rmSync(earlier, { recursive: true, force: true });

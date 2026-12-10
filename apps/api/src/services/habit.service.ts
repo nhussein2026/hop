@@ -4,7 +4,7 @@ import type { CreateHabitInput, Habit, HabitCompletion, UpdateHabitInput } from 
 
 import { InvalidInputError } from '../errors.js';
 import { habitRepository } from '../repositories/habit.repository.js';
-import { slotDays } from './schedule.js';
+import { slotApplies, slotDays, weekdayOf } from './schedule.js';
 import { settingsService } from './settings.service.js';
 
 export const habitService = {
@@ -37,6 +37,7 @@ export const habitService = {
       target,
       minimum: input.minimum ?? null,
       slots,
+      skippable: input.skippable ?? false,
       active: true,
       createdAt: now,
       updatedAt: now,
@@ -85,7 +86,7 @@ export const habitService = {
     return habitRepository.deleteCompletion(habitId, date);
   },
 
-  /** Log a habit for a date. No amount means the whole target; logging the same date again replaces the amount. */
+  /** Log a habit for a date. No amount means the whole target; logging the same date again replaces it, a skip included. */
   complete(habitId: string, date: string, amount: number | null = null): HabitCompletion | undefined {
     if (!habitRepository.findById(habitId)) {
       return undefined;
@@ -96,6 +97,39 @@ export const habitService = {
       habitId,
       date,
       amount,
+      skipped: false,
+      reason: null,
+      completedAt: new Date().toISOString(),
+    });
+  },
+
+  /**
+   * Skip a day the habit couldn't happen at all. Only a habit marked "Can be skipped", and only on a
+   * day it happens: a skip is for a cancelled session, not for a bad day, which has the minimum.
+   */
+  skip(habitId: string, date: string, reason: string | null = null): HabitCompletion | undefined {
+    const habit = habitRepository.findById(habitId);
+
+    if (!habit) {
+      return undefined;
+    }
+
+    if (!habit.skippable) {
+      throw new InvalidInputError(`“${habit.name}” can’t be skipped. Turn on “Can be skipped” in the habit first.`);
+    }
+
+    const happens = habit.slots.length ? habit.slots.some((slot) => slotApplies(slot, date)) : habit.days.includes(weekdayOf(date));
+    if (!happens) {
+      throw new InvalidInputError(`“${habit.name}” doesn’t happen on ${date}.`);
+    }
+
+    return habitRepository.complete({
+      id: randomUUID(),
+      habitId,
+      date,
+      amount: null,
+      skipped: true,
+      reason,
       completedAt: new Date().toISOString(),
     });
   },

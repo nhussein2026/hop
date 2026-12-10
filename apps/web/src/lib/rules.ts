@@ -3,7 +3,7 @@
 import * as D from './dates.ts'
 import { minutesOn, occurrences, slotOn } from './schedule.ts'
 import { GOAL_AREAS } from '@hop/domain'
-import type { Account, Book, Course, Event, Goal, Habit, HabitCompletion, HopData, KeyDate, MonthFacts, MonthlyReview, Opportunity, OpportunityStage, Task, TaskCompletion, WeekFacts, WorkFacts } from './types.ts'
+import type { Account, Book, Course, Event, Goal, Habit, HabitCompletion, HabitFacts, HopData, KeyDate, MonthFacts, MonthlyReview, Opportunity, OpportunityStage, Task, TaskCompletion, WeekFacts, WorkFacts } from './types.ts'
 import { classesBetween, dueTime, eligibility, isPending, isExam, satInClass, taking, unsubmitted, upcoming, whenWord } from './uni.ts'
 import { AGENDA_META, BOOK_STATUS_LABEL, FIND_KINDS, FIND_STATUS_LABEL, IDEA_STAGE_LABEL, RESOURCE_KINDS } from './labels.ts'
 import { LOAN_NOTICE_DAYS, loanState, openLoan } from './books.ts'
@@ -114,6 +114,12 @@ export function goalHealth(g: Goal, s: Pick<HopData, 'tasks' | 'settings' | 'pra
 }
 
 /* ---- Habits ------------------------------------------------------------------ */
+/**
+ * How far back a day can say whether a habit was done. Completions are loaded for six weeks, and
+ * the calendar has always shown four of them.
+ */
+export const HABIT_HISTORY_DAYS = 27
+
 /** Does the habit happen on this date? A timed habit follows its times and their dates; an untimed one its days. */
 export const habitScheduledOn = (h: Pick<Habit, 'days' | 'slots'>, ymd: string) =>
   h.slots.length ? h.slots.some((slot) => slotOn(slot, ymd)) : h.days.includes(D.weekday(ymd))
@@ -131,16 +137,26 @@ export function targetOn(h: Pick<Habit, 'unit' | 'target' | 'slots'>, ymd: strin
 
 type HabitTarget = Pick<Habit, 'id' | 'target' | 'minimum' | 'unit' | 'slots'>
 
-/** How much was logged on a day. A tick without an amount (one tap, or from before amounts) is the whole target. */
+/** The day's record: ticked, logged or skipped. */
+export const habitDay = (h: Pick<Habit, 'id'>, completions: HabitCompletion[], ymd: string) => completions.find((x) => x.habitId === h.id && x.date === ymd)
+
+/**
+ * How much was logged on a day. A tick without an amount (one tap, or from before amounts) is the
+ * whole target; a skipped day has nothing.
+ */
 export function habitAmount(h: HabitTarget, completions: HabitCompletion[], ymd: string) {
-  const c = completions.find((x) => x.habitId === h.id && x.date === ymd)
-  return c ? c.amount ?? targetOn(h, ymd) : 0
+  const c = habitDay(h, completions, ymd)
+  return c && !c.skipped ? c.amount ?? targetOn(h, ymd) : 0
 }
 
-/** Done: the target. Minimum: at least the minimum. Some: anything less. None: nothing logged. */
-export type HabitState = 'done' | 'minimum' | 'some' | 'none'
+/**
+ * Done: the target. Minimum: at least the minimum. Some: anything less. None: nothing logged.
+ * Skipped: a day it couldn't happen, neither kept nor missed.
+ */
+export type HabitState = 'done' | 'minimum' | 'some' | 'none' | 'skipped'
 
 export function habitState(h: HabitTarget, completions: HabitCompletion[], ymd: string): HabitState {
+  if (habitDay(h, completions, ymd)?.skipped) return 'skipped'
   const amount = habitAmount(h, completions, ymd)
   if (!amount) return 'none'
   if (amount >= targetOn(h, ymd)) return 'done'
@@ -160,18 +176,20 @@ export const habitUnits = (h: Pick<Habit, 'unit'>, n: number) => (h.unit === 'mi
 /**
  * Whether a day counts toward a habit's consistency. Days before the habit existed don't count,
  * unless something was logged on them (imported history), and today only counts once it's kept.
+ * A skipped day never counts: it leaves the percentage instead of lowering it.
  */
 function habitCounts(h: Habit, completions: HabitCompletion[], ymd: string, today: string) {
   const state = habitState(h, completions, ymd)
   const kept = state === 'done' || state === 'minimum'
-  const counts = habitScheduledOn(h, ymd) && (kept || (state === 'some' && ymd < today) || (ymd >= D.ymdOf(h.createdAt) && ymd < today))
-  return { kept, minimum: state === 'minimum', counts }
+  const skipped = state === 'skipped'
+  const counts = !skipped && habitScheduledOn(h, ymd) && (kept || (state === 'some' && ymd < today) || (ymd >= D.ymdOf(h.createdAt) && ymd < today))
+  return { kept, minimum: state === 'minimum', skipped, counts }
 }
 
 /**
  * The last seven days square by square, and consistency over the last four weeks of scheduled
  * days: kept days out of scheduled ones. Missing a day never resets anything. `scheduled` is 0
- * for a habit too new to have a finished day.
+ * for a habit too new to have a finished day. Skipped days are counted apart and aren't scheduled.
  */
 export function habitWeek(h: Habit, completions: HabitCompletion[], today: string) {
   const days = []
@@ -183,29 +201,62 @@ export function habitWeek(h: Habit, completions: HabitCompletion[], today: strin
   let kept = 0
   let minimum = 0
   let scheduled = 0
+  let skipped = 0
   for (let i = 0; i < 28; i++) {
     const day = habitCounts(h, completions, D.addDays(today, -i), today)
+    if (day.skipped) skipped++
     if (!day.counts) continue
     scheduled++
     if (day.kept) kept++
     if (day.minimum) minimum++
   }
-  return { days, rate: scheduled ? Math.round((kept / scheduled) * 100) : 0, done: kept, minimum, scheduled }
+  return { days, rate: scheduled ? Math.round((kept / scheduled) * 100) : 0, done: kept, minimum, scheduled, skipped }
 }
 
 /**
  * Never zero twice: a habit due today, with nothing logged yet, whose last scheduled day (in the
  * past two weeks, since it existed) had nothing either. Today is the second chance in a row.
+ * Skipped days are passed over: a skip neither raises the warning nor hides a zero before it.
  */
 export function zeroLastTime(h: Habit, completions: HabitCompletion[], today: string) {
-  if (!habitDue(h, today) || habitAmount(h, completions, today)) return false
+  if (!habitDue(h, today) || habitState(h, completions, today) !== 'none') return false
   const created = D.ymdOf(h.createdAt)
   for (let i = 1; i <= 14; i++) {
     const ymd = D.addDays(today, -i)
     if (ymd < created) return false
-    if (habitScheduledOn(h, ymd)) return !habitAmount(h, completions, ymd)
+    if (habitScheduledOn(h, ymd) && !habitDay(h, completions, ymd)?.skipped) return !habitAmount(h, completions, ymd)
   }
   return false
+}
+
+/**
+ * Per habit in a period up to today: days kept, skipped and missed ("Gym: 3 done, 1 skipped, 0
+ * missed"), and the longest run of skipped days in a row that reaches into the period, counting
+ * skips just before it. Only habits that can be skipped, or were skipped in the period.
+ */
+export function habitFacts(s: Pick<HopData, 'habits' | 'completions'>, from: string, to: string, today: string): HabitFacts[] {
+  const end = to < today ? to : today
+  const out: HabitFacts[] = []
+  for (const h of s.habits) {
+    const facts = { title: h.name, done: 0, skipped: 0, missed: 0, inARow: 0 }
+    let run = 0
+    // Two weeks back is enough to find the skips just before a weekly habit's first day in the period.
+    for (let ymd = D.addDays(from, -14); ymd <= end; ymd = D.addDays(ymd, 1)) {
+      if (!habitScheduledOn(h, ymd)) continue
+      const day = habitCounts(h, s.completions, ymd, today)
+      run = day.skipped ? run + 1 : ymd < today || day.counts ? 0 : run
+      if (ymd < from) continue
+      if (day.skipped) {
+        facts.skipped++
+        facts.inARow = Math.max(facts.inARow, run)
+      } else if (day.counts) {
+        if (day.kept) facts.done++
+        else facts.missed++
+      }
+    }
+    if (facts.skipped || (h.skippable && h.active)) out.push(facts)
+  }
+  return out
 }
 
 export function daysLabel(days: number[]) {
@@ -696,7 +747,7 @@ function periodFacts(s: HopData, from: string, to: string, today: string): WeekF
   const learningGoals = new Set(s.goals.filter((g) => g.area === 'Learning').map((g) => g.id))
   const learningMin =
     done.filter((t) => t.goalId && learningGoals.has(t.goalId)).reduce((total, t) => total + (t.estimatedMinutes || 0), 0) +
-    s.completions.filter((c) => within(c.date)).reduce((total, c) => {
+    s.completions.filter((c) => within(c.date) && !c.skipped).reduce((total, c) => {
       const h = s.habits.find((x) => x.id === c.habitId)
       // A habit linked to the language track is the plan's time, already counted from its sessions.
       const track = h?.goalId && h.goalId === s.settings.languageTrack?.goalId
@@ -715,6 +766,7 @@ function periodFacts(s: HopData, from: string, to: string, today: string): WeekF
     shipped: done.filter((t) => t.projectId).map((t) => t.title),
     evidence: s.evidence.filter((e) => within(e.date)).map((e) => e.title),
     work: workFacts(s, from, to, today),
+    habits: habitFacts(s, from, to, today),
   }
 }
 
@@ -740,7 +792,7 @@ export function monthFacts(s: HopData, monthStart: string, today = D.today()): M
   const within = (ymd: string | null | undefined) => Boolean(ymd) && ymd! >= monthStart && ymd! <= end
   const base = periodFacts(s, monthStart, end, today)
   const doneTasks = s.tasks.filter((t) => t.completedAt && within(D.ymdOf(t.completedAt)))
-  const checkIns = s.completions.filter((c) => within(c.date))
+  const checkIns = s.completions.filter((c) => within(c.date) && !c.skipped)
   const evidence = s.evidence.filter((e) => within(e.date))
   const reached = s.milestones.filter((m) => m.done && within(m.date))
   const meaningful = new Set([...doneTasks.map((t) => D.ymdOf(t.completedAt!)), ...checkIns.map((c) => c.date), ...evidence.map((e) => e.date!), ...reached.map((m) => m.date)])
@@ -783,6 +835,7 @@ export function monthFacts(s: HopData, monthStart: string, today = D.today()): M
     evidence: base.evidence,
     neglectedAreas,
     work: base.work,
+    habits: base.habits,
   }
 }
 

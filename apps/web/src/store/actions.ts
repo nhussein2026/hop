@@ -46,6 +46,11 @@ function createBody(fields: object) {
 
 const applyItem = <K extends Collection>(key: K) => (item: HopData[K][number], data: HopData) => upsert(data, key, item)
 
+/** A habit's day as the server saved it, replacing whatever that day had. */
+const habitDayApply = (habit: Habit, date: string) => (completion: HabitCompletion, current: HopData) => ({
+  ...current, completions: [...current.completions.filter((c) => c.id !== completion.id && !(c.habitId === habit.id && c.date === date)), completion],
+})
+
 export function useActions() {
   const { commit, update, data } = useHop()
 
@@ -95,30 +100,43 @@ export function useActions() {
     }
 
     const habits = {
+      /** One tap: the whole target for today, or undo what today has. A skipped day becomes done. */
       toggle(habit: Habit) {
         const today = D.today()
-        const done = data.completions.some((c) => c.habitId === habit.id && c.date === today)
-        if (done) {
-          return commit('Habit unchecked for today', () => api.delete(`/api/habits/${habit.id}/completions/${today}`), (_, current) => ({
-            ...current, completions: current.completions.filter((c) => !(c.habitId === habit.id && c.date === today)),
-          }), { quiet: true })
-        }
-        return commit('Habit done for today', () => api.post<HabitCompletion>(`/api/habits/${habit.id}/completions`, { date: today }), (completion, current) => ({
-          ...current, completions: [...current.completions.filter((c) => c.id !== completion.id), completion],
-        }))
+        const day = data.completions.find((c) => c.habitId === habit.id && c.date === today)
+        if (day && !day.skipped) return habits.clear(habit, 'Habit unchecked for today', true)
+        return commit('Habit done for today', () => api.post<HabitCompletion>(`/api/habits/${habit.id}/completions`, { date: today }), habitDayApply(habit, today))
+      },
+      /** Undo whatever today has: a tick, an amount or a skip. */
+      clear(habit: Habit, label = 'Undone', quiet = false) {
+        const today = D.today()
+        return commit(label, () => api.delete(`/api/habits/${habit.id}/completions/${today}`), (_, current) => ({
+          ...current, completions: current.completions.filter((c) => !(c.habitId === habit.id && c.date === today)),
+        }), { quiet })
       },
       /** Log how much was done on a day; logging again replaces it. Undo puts back what was there. */
       log(habit: Habit, amount: number, date = D.today()) {
         const before = data.completions.find((c) => c.habitId === habit.id && c.date === date)
         const label = `Logged ${habitUnits(habit, amount)}${amount >= targetOn(habit, date) ? '. Done for today.' : habit.minimum !== null && amount >= habit.minimum ? '. Minimum kept.' : '. Every bit counts.'}`
-        const apply = (completion: HabitCompletion, current: HopData) => ({ ...current, completions: [...current.completions.filter((c) => c.id !== completion.id && !(c.habitId === habit.id && c.date === date)), completion] })
-        return commit(label, () => api.post<HabitCompletion>(`/api/habits/${habit.id}/completions`, { date, amount }), apply, {
-          undo: () => void (before
-            ? commit('Undone', () => api.post<HabitCompletion>(`/api/habits/${habit.id}/completions`, before.amount === null ? { date } : { date, amount: before.amount }), apply)
-            : commit('Undone', () => api.delete(`/api/habits/${habit.id}/completions/${date}`), (_, current) => ({ ...current, completions: current.completions.filter((c) => !(c.habitId === habit.id && c.date === date)) }))),
+        return commit(label, () => api.post<HabitCompletion>(`/api/habits/${habit.id}/completions`, { date, amount }), habitDayApply(habit, date), {
+          undo: () => void habits.restore(habit, date, before),
         })
       },
-      save(habit: Habit | null, fields: { name: string; days: number[]; unit: Habit['unit']; target: number; minimum: number | null; minutes?: number; slots: Habit['slots']; goalId: string | null }) {
+      /** Skip today: a day the habit can't happen at all, on a habit marked "Can be skipped". */
+      skip(habit: Habit, reason: string | null) {
+        const today = D.today()
+        const before = data.completions.find((c) => c.habitId === habit.id && c.date === today)
+        return commit(`${habit.name}: skipped today`, () => api.post<HabitCompletion>(`/api/habits/${habit.id}/completions`, reason ? { date: today, skipped: true, reason } : { date: today, skipped: true }), habitDayApply(habit, today), {
+          undo: () => void habits.restore(habit, today, before),
+        })
+      },
+      /** Put a day back as it was: its tick, amount or skip, or nothing. */
+      restore(habit: Habit, date: string, before: HabitCompletion | undefined) {
+        if (!before) return commit('Undone', () => api.delete(`/api/habits/${habit.id}/completions/${date}`), (_, current) => ({ ...current, completions: current.completions.filter((c) => !(c.habitId === habit.id && c.date === date)) }))
+        const body = before.skipped ? { date, skipped: true, ...(before.reason ? { reason: before.reason } : {}) } : before.amount === null ? { date } : { date, amount: before.amount }
+        return commit('Undone', () => api.post<HabitCompletion>(`/api/habits/${habit.id}/completions`, body), habitDayApply(habit, date))
+      },
+      save(habit: Habit | null, fields: { name: string; days: number[]; unit: Habit['unit']; target: number; minimum: number | null; minutes?: number; slots: Habit['slots']; goalId: string | null; skippable: boolean }) {
         if (habit) return commit('Habit saved', () => api.patch<Habit>(`/api/habits/${habit.id}`, fields), applyItem('habits'))
         return commit('Habit added', () => api.post<Habit>('/api/habits', createBody(fields)), applyItem('habits'))
       },
@@ -310,6 +328,10 @@ export function useActions() {
         return commit(`Skipped ${D.withDay(date)}`, () => api.patch<Event>(`/api/events/${event.id}`, { skips: [...event.skips, date] }), applyItem('events'), {
           undo: () => void commit('Undone', () => api.patch<Event>(`/api/events/${event.id}`, { skips: event.skips }), applyItem('events')),
         })
+      },
+      /** Put a skipped date of a repeating event back. */
+      unskipEvent(event: Event, date: string) {
+        return commit(`${D.withDay(date)} is back`, () => api.patch<Event>(`/api/events/${event.id}`, { skips: event.skips.filter((skip) => skip !== date) }), applyItem('events'))
       },
     }
 

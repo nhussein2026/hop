@@ -4,12 +4,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import * as D from '../lib/dates.ts'
-import { agendaItems, calendarCellOrder, habitAmount, habitDue, habitState, habitUnits, targetOn } from '../lib/rules.ts'
+import { HABIT_HISTORY_DAYS, agendaItems, calendarCellOrder, habitAmount, habitDay, habitDue, habitState, habitUnits, targetOn } from '../lib/rules.ts'
 import type { AgendaItem } from '../lib/rules.ts'
 import type { Route } from '../lib/router.ts'
 import { navigate } from '../lib/router.ts'
 import { AGENDA_META } from '../lib/labels.ts'
-import { useEditors } from '../editors/editors.tsx'
+import { useEditors, useOpenHabit } from '../editors/editors.tsx'
 import { Icon } from '../components/Icon.tsx'
 import { AgendaRow, HabitRow, TaskRow, WorkRow } from '../components/rows.tsx'
 import { Empty, Segmented } from '../components/ui.tsx'
@@ -31,9 +31,6 @@ function storedWeekMode(): WeekMode {
 
 const isDate = (value: string | undefined): value is string => Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)))
 const href = (view: View, date: string) => `#/calendar/${view}/${date}`
-
-/** Completions are loaded for the last four weeks, so older days can't say whether a habit was done. */
-const HABIT_HISTORY_DAYS = 27
 
 function entryTone(item: AgendaItem) {
   if (item.kind === 'task') return item.ref.status === 'completed' ? 'done' : 'task'
@@ -191,6 +188,7 @@ function CalendarGrid({ days, byDay, selected, today, month, onSelect }: {
 function DayPanel({ date, items, today }: { date: string; items: AgendaItem[]; today: string }) {
   const { data } = useHop()
   const editors = useEditors()
+  const openHabit = useOpenHabit()
   const habits = data.habits.filter((h) => habitDue(h, date))
   const n = D.diffDays(date, today)
   const heading = n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : D.long(date)
@@ -224,11 +222,12 @@ function DayPanel({ date, items, today }: { date: string; items: AgendaItem[]; t
                   const state = known ? habitState(h, data.completions, date) : 'none'
                   const amount = habitAmount(h, data.completions, date)
                   const hit = state === 'done' || state === 'minimum'
+                  const reason = state === 'skipped' ? habitDay(h, data.completions, date)?.reason : null
                   return (
                     <li key={h.id}>
-                      <Icon className={`icon-sm${hit ? ' is-done' : ''}`} name={n > 0 ? 'clock' : hit ? 'check' : state === 'some' ? 'minus' : known ? 'x' : 'clock'} />
-                      <span>{h.name}</span>
-                      <span className="xs muted">{n > 0 ? habitUnits(h, targetOn(h, date)) : state === 'done' ? 'Done' : state === 'minimum' ? `Minimum: ${habitUnits(h, amount)}` : state === 'some' ? habitUnits(h, amount) : known ? 'Not done' : 'Scheduled'}</span>
+                      <Icon className={`icon-sm${hit ? ' is-done' : ''}`} name={n > 0 ? 'clock' : hit ? 'check' : state === 'some' ? 'minus' : state === 'skipped' ? 'arrowRight' : known ? 'x' : 'clock'} />
+                      <span><button className="link-btn cal-habit-open" onClick={() => openHabit(h, date)} type="button">{h.name}</button></span>
+                      <span className="xs muted">{n > 0 ? habitUnits(h, targetOn(h, date)) : state === 'done' ? 'Done' : state === 'minimum' ? `Minimum: ${habitUnits(h, amount)}` : state === 'some' ? habitUnits(h, amount) : state === 'skipped' ? `Skipped${reason ? ` · ${reason}` : ''}` : known ? 'Not done' : 'Scheduled'}</span>
                     </li>
                   )
                 })}

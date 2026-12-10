@@ -285,11 +285,18 @@ legend { padding: 0; margin-bottom: 6px; }
 .habit-amount { min-height: 24px; padding: 0; border: 0; background: none; color: var(--text-muted); font: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .habit-amount:hover { color: var(--primary); }
 .habit-time { margin-right: var(--s-2); color: var(--text-muted); font-weight: 600; }
-.habit-row.is-done-habit .row-title { color: var(--text-muted); }
+.habit-row.is-done-habit .row-open, .habit-row.is-skipped .row-open { color: var(--text-muted); }
+/* The name opens the habit panel across the row; the amount stays its own button above it. */
+.row-link .habit-amount, .row-link .habit-consistency { position: relative; z-index: 1; }
 .habit-strip i.miss { background: transparent; box-shadow: inset 0 0 0 1.5px var(--border-strong); }
 .habit-strip i.off { background: transparent; box-shadow: none; position: relative; }
 .habit-strip i.off::after { content: ""; position: absolute; left: 3px; right: 3px; top: 5px; height: 2px; border-radius: 1px; background: var(--surface-3); }
 .habit-strip i.today { outline: 2px solid var(--text-faint); outline-offset: 1px; }
+/* Skipped: hatched, neither kept nor missed. */
+.habit-strip i.skip { background: repeating-linear-gradient(135deg, var(--border-strong) 0 1.5px, transparent 1.5px 4px); box-shadow: inset 0 0 0 1px var(--border); }
+.habit-panel-strip .habit-strip { gap: var(--s-2); }
+.habit-panel-strip .habit-strip i { width: 20px; height: 20px; border-radius: 5px; }
+.habit-panel-strip .habit-day b { font-size: var(--fs-xs); }
 
 .attn-link { color: var(--text); text-decoration: none; transition: background var(--dur) var(--ease); }
 .attn-link:hover { background: var(--surface-2); }
@@ -656,6 +663,7 @@ legend { padding: 0; margin-bottom: 6px; }
 .cal-habits li > span:nth-child(2) { flex: 1; min-width: 0; }
 .cal-habits .icon { color: var(--text-faint); }
 .cal-habits .icon.is-done { color: var(--success); }
+.cal-habit-open { color: var(--text); text-align: left; }
 
 /* ---- Career ------------------------------------------------------------------- */
 .org-mark {
@@ -742,6 +750,7 @@ legend { padding: 0; margin-bottom: 6px; }
 /* ---- Review --------------------------------------------------------------------- */
 .review-intro { display: grid; gap: 4px; }
 .review-intro h2 { font-size: var(--fs-lg); }
+.review-shipped .is-warning { color: var(--warning); font-weight: 600; }
 .review-shipped { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s-4); }
 .dot-list { display: grid; gap: 4px; margin-top: 6px; }
 .dot-list li { position: relative; padding-left: 14px; }

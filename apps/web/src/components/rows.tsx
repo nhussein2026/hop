@@ -3,12 +3,13 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import * as D from '../lib/dates.ts'
 import { slotsLabel, slotsOn } from '../lib/schedule.ts'
-import { STAGE_LABEL, STAGES, agendaHref, agendaLabel, daysLabel, habitAmount, habitDue, habitState, habitUnits, habitWeek, isRepeating, plural, targetOn, workBetween, isClosed, nextEvent, oppHealth, orgOf, placeOf, rank } from '../lib/rules.ts'
+import { STAGE_LABEL, STAGES, agendaHref, agendaLabel, daysLabel, habitAmount, habitDay, habitDue, habitState, habitUnits, isRepeating, targetOn, workBetween, isClosed, nextEvent, oppHealth, orgOf, placeOf, rank } from '../lib/rules.ts'
 import type { AgendaItem, AttentionItem, WorkState } from '../lib/rules.ts'
 import type { Habit, Milestone, Opportunity, Task } from '../lib/types.ts'
 import { navigate } from '../lib/router.ts'
 import { useActions } from '../store/actions.ts'
-import { useEditors } from '../editors/editors.tsx'
+import { useEditors, useOpenHabit } from '../editors/editors.tsx'
+import { HabitStrip } from './HabitStrip.tsx'
 import { Icon } from './Icon.tsx'
 import { useConfirm } from './confirm.tsx'
 import { Badge, Menu } from './ui.tsx'
@@ -111,61 +112,60 @@ export function TaskRow({ task, showMust, showDate, hideGoal, menu = true, date 
 /** "5 of 10 pages", "45 min of 1 h"; just "10 pages" when it's exactly the target. */
 const amountOf = (habit: Habit, amount: number, target: number) =>
   amount === target ? habitUnits(habit, amount) : habit.unit === 'minutes' ? `${D.minutes(amount)} of ${D.minutes(target)}` : `${amount} of ${habitUnits(habit, target)}`
-const DAY_STATE: Record<string, string> = { done: 'done', minimum: 'minimum kept', some: 'some done', none: 'not done' }
 
+/**
+ * A habit today: tick it, log how much, or skip it on a habit that can be skipped. The name opens
+ * the habit panel. `manage` adds ⋯ with Edit and Pause.
+ */
 export function HabitRow({ habit, hideGoal, manage }: { habit: Habit; hideGoal?: boolean; manage?: boolean }) {
   const { data } = useHop()
   const actions = useActions()
   const editors = useEditors()
+  const openHabit = useOpenHabit()
   const today = D.today()
   const state = habitState(habit, data.completions, today)
   const amount = habitAmount(habit, data.completions, today)
   const due = habitDue(habit, today)
-  const week = habitWeek(habit, data.completions, today)
   const goal = data.goals.find((g) => g.id === habit.goalId)
-  const logged = state !== 'none'
+  const skipped = state === 'skipped'
+  const logged = state !== 'none' && !skipped
   const target = targetOn(habit, today)
   const times = slotsOn(habit.slots, today).map((slot) => `${slot.start}–${slot.end}`).join(', ')
   // A minimum equal to the target (a whole chapter) says nothing new.
   const minimum = habit.minimum !== null && habit.minimum < target ? ` · minimum ${habitUnits(habit, habit.minimum)}` : ''
   const howMuch = state === 'none' ? `${habitUnits(habit, target)}${minimum}` : state === 'done' ? `Done · ${amountOf(habit, amount, target)}` : `${amountOf(habit, amount, target)}${state === 'minimum' ? ' · minimum kept' : ''}`
+  const reason = skipped ? habitDay(habit, data.completions, today)?.reason : null
 
   return (
-    <div className={`row habit-row${state === 'done' ? ' is-done-habit' : ''}`}>
+    <div className={`row row-link habit-row${state === 'done' ? ' is-done-habit' : ''}${skipped ? ' is-skipped' : ''}`}>
       {/* One tap logs the whole target or undoes the day; the amount next to the name logs part of it. */}
       {due
         ? <button aria-checked={state === 'done' ? true : logged ? 'mixed' : false} aria-label={`${logged ? 'Undo' : 'Mark done'}: ${habit.name} today`} className="check" onClick={() => void actions.habits.toggle(habit)} role="checkbox" type="button"><Icon name="check" /></button>
         : <span aria-hidden="true" className="check" style={{ opacity: 0.35 }} />}
       <div className="row-main">
-        <span className="row-title">{times && <span className="habit-time num">{times}</span>}{habit.name}</span>
+        <button className="row-open" onClick={() => openHabit(habit, today)} type="button">{times && <span className="habit-time num">{times}</span>}{habit.name}</button>
         <div className="row-meta">
-          {due
-            ? <button aria-label={`Log how much: ${habit.name}. ${howMuch}`} className="habit-amount" onClick={() => editors.logHabit(habit)} type="button">{howMuch}</button>
-            : <span>{habitUnits(habit, target)}</span>}
+          {skipped
+            ? <span>Skipped today{reason ? ` · ${reason}` : ''}</span>
+            : due
+              ? <button aria-label={`Log how much: ${habit.name}. ${howMuch}`} className="habit-amount" onClick={() => editors.logHabit(habit)} type="button">{howMuch}</button>
+              : <span>{habitUnits(habit, target)}</span>}
           <span>{habit.slots.length ? slotsLabel(habit.slots) : daysLabel(habit.days)}</span>
           {goal && !hideGoal && <span className="habit-goal"><Icon name="goals" />{goal.name}</span>}
-          {!due && <span>Not scheduled today</span>}
+          {!due && <span>{habit.active ? 'Not scheduled today' : 'Paused'}</span>}
         </div>
       </div>
-      <div className="habit-consistency">
-        <span aria-label={`Last 7 days: ${week.days.filter((d) => d.state === 'done' || d.state === 'minimum').length} of ${week.days.filter((d) => d.due).length} scheduled days kept`} className="habit-strip">
-          {week.days.map((day) => (
-            <span className="habit-day" key={day.date} title={`${D.withDay(day.date)}: ${day.due || day.state !== 'none' ? DAY_STATE[day.state] : 'not scheduled'}`}>
-              <i className={`${day.state === 'done' ? 'on' : day.state !== 'none' ? 'part' : day.due ? 'miss' : 'off'}${day.isToday ? ' today' : ''}`} />
-              <b aria-hidden="true" className={day.isToday ? 'is-today' : undefined}>{D.DAYS[D.weekday(day.date)]![0]}</b>
-            </span>
-          ))}
-        </span>
-        <span className="xs muted num" title={week.scheduled ? `${week.rate}% of scheduled days in the last 4 weeks${week.minimum ? `, ${week.minimum} of them at the minimum` : ''}` : undefined}>
-          {week.scheduled ? `${week.done} of ${plural(week.scheduled, 'day')} kept` : 'New: no full day yet'}
-        </span>
-      </div>
-      {manage && (
+      <HabitStrip habit={habit} />
+      {((due && habit.skippable && (state === 'none' || skipped)) || manage) && (
         <div className="row-actions">
-          <Menu items={[
-            { label: 'Edit habit', icon: 'edit', onSelect: () => editors.habit(habit) },
-            { label: habit.active ? 'Pause habit' : 'Resume habit', icon: habit.active ? 'pause' : 'play', onSelect: () => void actions.habits.setActive(habit, !habit.active) },
-          ]} label={`More actions for ${habit.name}`} />
+          {due && skipped && <button className="btn btn-sm btn-ghost" onClick={() => void actions.habits.clear(habit, 'Skip undone')} type="button">Undo skip</button>}
+          {due && habit.skippable && state === 'none' && <button aria-label={`Skip ${habit.name} today`} className="btn btn-sm btn-ghost" onClick={() => editors.skipHabit(habit)} type="button">Skip</button>}
+          {manage && (
+            <Menu items={[
+              { label: 'Edit habit', icon: 'edit', onSelect: () => editors.habit(habit) },
+              { label: habit.active ? 'Pause habit' : 'Resume habit', icon: habit.active ? 'pause' : 'play', onSelect: () => void actions.habits.setActive(habit, !habit.active) },
+            ]} label={`More actions for ${habit.name}`} />
+          )}
         </div>
       )}
     </div>
@@ -332,8 +332,8 @@ export function AgendaRow({ item }: { item: AgendaItem }) {
   const editors = useEditors()
   const [icon, , tone] = AGENDA_META[item.type] ?? AGENDA_META.event!
   const href = agendaHref(item)
-  // An event of your own opens for editing; one tied to an opportunity or a review goes there.
-  const open = href ? () => navigate(href) : item.kind === 'event' ? () => editors.editEvent(item.ref, item.date) : null
+  // An event of your own opens to read, about this date; one tied to an opportunity or a review goes there.
+  const open = href ? () => navigate(href) : item.kind === 'event' ? () => editors.eventPanel(item.ref, item.date) : null
   return (
     <div className={`row${open ? ' row-link' : ''} agenda-item`}>
       <span className="agenda-time num">{item.time ?? <span className="faint">All day</span>}</span>

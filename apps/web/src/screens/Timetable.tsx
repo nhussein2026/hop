@@ -7,7 +7,7 @@ import { dayBlocks, minutesOf, timetableLanes } from '../lib/day.ts'
 import type { DayBlock } from '../lib/day.ts'
 import type { AgendaItem } from '../lib/rules.ts'
 import { navigate } from '../lib/router.ts'
-import { useEditors } from '../editors/editors.tsx'
+import { useEditors, useOpenHabit } from '../editors/editors.tsx'
 import { useHop } from '../store/store.ts'
 
 /** Pixels per hour. A 15-minute block is still tall enough to see and click. */
@@ -19,6 +19,7 @@ const KINDS: [DayBlock['kind'], string][] = [['class', 'Class'], ['event', 'Even
 export function Timetable({ days, untimed, selected, onSelect }: { days: string[]; untimed: Map<string, AgendaItem[]>; selected: string; onSelect: (date: string) => void }) {
   const { data } = useHop()
   const editors = useEditors()
+  const openHabit = useOpenHabit()
   const today = D.today()
   const columns = days.map((ymd) => ({ ymd, blocks: dayBlocks(data, ymd, today) }))
   // At least from TIMETABLE_FROM_HOUR to midnight; earlier if something starts earlier.
@@ -29,9 +30,9 @@ export function Timetable({ days, untimed, selected, onSelect }: { days: string[
   function open(block: DayBlock, ymd: string) {
     if (block.kind === 'class') navigate(`#/itu/courses/${block.course.id}`)
     else if (block.kind === 'event' && block.event.opportunityId) navigate(`#/career/${block.event.opportunityId}`)
-    else if (block.kind === 'event') editors.editEvent(block.event, ymd)
+    else if (block.kind === 'event') editors.eventPanel(block.event, ymd)
     else if (block.kind === 'work') editors.taskPanel(block.task, ymd)
-    else editors.habit(block.habit)
+    else openHabit(block.habit, ymd)
   }
 
   return (

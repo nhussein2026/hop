@@ -8,7 +8,7 @@ import { MoreSheet, Notifications, QuickAdd, ReflectionEditor, Search, WhatsNew 
 import type { AddKind } from './global.tsx'
 import { EvidenceEditor, MilestoneEditor, ProjectDrawer, ProjectEditor, SkillDrawer, SkillEditor } from './growth.tsx'
 import type { EvidenceDefaults } from './growth.tsx'
-import { EventEditor, GoalEditor, HabitEditor, LogHabit, TaskEditor, TaskPanel } from './planning.tsx'
+import { EventEditor, EventPanel, GoalEditor, HabitEditor, HabitPanel, LogHabit, SkipHabit, TaskEditor, TaskPanel } from './planning.tsx'
 import { FindEditor } from './radar.tsx'
 import { AccountEditor, NoteEditor } from './notes.tsx'
 import { BillEditor, BudgetsEditor, BuyWish, EntryEditor, IncomeEditor, LogSpending, MatchBalance, PayCost, PotEditor, PutAside, RatesEditor, ReceiveIncome, TransferEditor, WalletEditor } from './money.tsx'
@@ -16,7 +16,10 @@ import { ActivityEditor, LogPractice, SessionEditor, CheckEditor, SetupTrack, Te
 import { BookDrawer, BookEditor, FinishBook, LoanEditor, LogPages, RenewLoan } from './reading.tsx'
 import { AdvisorPicker, AssessmentEditor, CompleteCourse, CourseEditor, IdeaDrawer, IdeaEditor, KeyDateEditor, MoveResource, NoteDrawer, PinEditor, PlaybookEditor, ResourceEditor, TermEditor, UniLinkEditor } from './uni.tsx'
 import { useDialogs } from '../components/ui-context.ts'
+import { isTrackHabit } from '../lib/day.ts'
 import { celebrate } from '../lib/notifications.ts'
+import { navigate } from '../lib/router.ts'
+import { useHop } from '../store/store.ts'
 
 export function useEditors() {
   const { open } = useDialogs()
@@ -27,11 +30,16 @@ export function useEditors() {
       task: (task?: Task | null, defaults?: Partial<Task>) => open((close) => <TaskEditor close={close} defaults={defaults} task={task} />),
       /** A task to read; `date` is the day it was opened from. */
       taskPanel: (task: Task, date?: string) => open((close) => <TaskPanel close={close} date={date} task={task} />),
+      /** The habit form: a new habit, or an existing one from ⋯ → Edit habit. */
       habit: (habit?: Habit | null) => open((close) => <HabitEditor close={close} habit={habit} />),
+      /** A habit to read, about `date`. Use `useOpenHabit`, which sends a habit with a page of its own there. */
+      habitPanel: (habit: Habit, date: string) => open((close) => <HabitPanel close={close} date={date} habit={habit} />),
       logHabit: (habit: Habit) => open((close) => <LogHabit close={close} habit={habit} />),
+      skipHabit: (habit: Habit) => open((close) => <SkipHabit close={close} habit={habit} />),
       goal: (goal?: Goal | null) => open((close) => <GoalEditor close={close} goal={goal} />),
       event: (date?: string) => open((close) => <EventEditor close={close} date={date} />),
-      editEvent: (event: Event, occurrence?: string) => open((close) => <EventEditor close={close} event={event} occurrence={occurrence} />),
+      /** An event of your own to read; `date` is the day it was opened from. */
+      eventPanel: (event: Event, date?: string) => open((close) => <EventPanel close={close} date={date} event={event} />),
       opportunity: (opportunity?: Opportunity | null) => open((close) => <OpportunityEditor close={close} opportunity={opportunity} />),
       closeOpportunity: (opportunity: Opportunity) => open((close) => <CloseOpportunity close={close} onClosed={(outcome: OpportunityStage) => { if (outcome === 'accepted') celebrate() }} opportunity={opportunity} />),
       logActivity: (opportunity: Opportunity) => open((close) => <LogActivity close={close} opportunity={opportunity} />),
@@ -128,4 +136,14 @@ export function useEditors() {
 
     return editors
   }, [open])
+}
+
+/**
+ * Opening a habit: its panel, about `date`. A habit with a page of its own (the language track's)
+ * opens that page instead, wherever it's clicked.
+ */
+export function useOpenHabit() {
+  const { data } = useHop()
+  const editors = useEditors()
+  return (habit: Habit, date: string) => (isTrackHabit(habit, data) ? navigate('#/turkish') : editors.habitPanel(habit, date))
 }

@@ -85,8 +85,8 @@ test('replaceAllTables rolls back completely when a row cannot be inserted', () 
   const invalid = exportSnapshot();
   // Two completions for the same habit and date violate the table's unique constraint.
   invalid.habitCompletions = [
-    { id: 'c1', habitId: 'h1', date: '2026-10-01', amount: null, completedAt: '2026-10-01T08:00:00.000Z' },
-    { id: 'c2', habitId: 'h1', date: '2026-10-01', amount: null, completedAt: '2026-10-01T09:00:00.000Z' },
+    { id: 'c1', habitId: 'h1', date: '2026-10-01', amount: null, skipped: false, reason: null, completedAt: '2026-10-01T08:00:00.000Z' },
+    { id: 'c2', habitId: 'h1', date: '2026-10-01', amount: null, skipped: false, reason: null, completedAt: '2026-10-01T09:00:00.000Z' },
   ];
 
   assert.throws(() => backupRepository.replaceAllTables(invalid));
@@ -112,6 +112,9 @@ test('restore accepts a version 1 backup and fills the newer tables and columns 
   assert.deepEqual(habitService.getCompletions('2026-09-02').map((item) => item.amount), [null]);
   // Before the week plan: no times, no repeating tasks or events, no occurrences.
   assert.deepEqual(habitService.getAll().map((item) => item.slots), [[]]);
+  // Before skips: no habit can be skipped, and no day was.
+  assert.deepEqual(habitService.getAll().map((item) => item.skippable), [false]);
+  assert.deepEqual(habitService.getCompletions('2026-09-02').map((item) => [item.skipped, item.reason]), [[false, null]]);
   assert.equal(backupRepository.countRows().taskCompletions, 0);
   // Before Money: no wallets or entries.
   assert.deepEqual([backupRepository.countRows().wallets, backupRepository.countRows().moneyEntries], [0, 0]);
@@ -211,6 +214,21 @@ test('the week plan survives a backup and restore: timed habits, repeating work 
   assert.equal(taskService.getById(work.id)?.repeat?.[0]?.start, '09:00');
   assert.deepEqual(taskService.getOccurrences('2026-11-02', '2026-11-02').filter((o) => o.taskId === work.id).map((o) => o.skipped), [true]);
   assert.deepEqual(eventService.getAll().find((e) => e.id === meeting.id)?.skips, ['2026-11-03']);
+});
+
+test('skipped habit days survive a backup and restore, with their reason', () => {
+  const habit = habitService.create({ name: 'Gym', days: [1, 3, 5], skippable: true });
+  habitService.skip(habit.id, '2026-11-02', 'Closed');
+  habitService.complete(habit.id, '2026-11-04');
+  const snapshot = exportSnapshot();
+
+  habitService.update(habit.id, { skippable: false });
+  habitService.uncomplete(habit.id, '2026-11-02');
+  restoreService.restore(snapshot);
+
+  assert.equal(habitService.getAll().find((h) => h.id === habit.id)?.skippable, true);
+  const days = habitService.getCompletions('2026-11-02', '2026-11-04').filter((c) => c.habitId === habit.id).map((c) => [c.date, c.skipped, c.reason]);
+  assert.deepEqual(days, [['2026-11-02', true, 'Closed'], ['2026-11-04', false, null]]);
 });
 
 test('Money survives a backup and restore: wallets, entries, rates, wishes and what was set aside', () => {

@@ -7,7 +7,7 @@ Written 2026-11-18. Sources: a list of requests kept in Hop's own Notes, and pro
 | # | Change | From | Version | Size |
 | --- | --- | --- | --- | --- |
 | P | [Four bugs](#p-v153-four-bugs): event type, moving an application back, hidden calendar items, deleting a wish | Found while using v1.5.0 | **v1.5.3**, right after the public mirror (v1.5.1) and the README (v1.5.2) | Small |
-| K | [Edit and delete checkpoints](#k-edit-and-delete-checkpoints) | Language track | **v1.7.0** | Small |
+| K | [Edit and delete checkpoints](#k-edit-and-delete-checkpoints) | Language track | **v1.7.0**, released 2026-12-04 | Small |
 | C | [Calendar you can browse](#c-a-calendar-you-can-browse): routine out of the way, filters that combine, events in search | Notes | **v1.8.0** | Medium |
 | R | [Rejection in the Stage panel](#r-rejection-in-the-stage-panel) | Notes | **v1.8.0** | Small |
 | S | [Edit and delete skills](#s-edit-and-delete-skills) | Notes | **v1.8.0** | Small |
