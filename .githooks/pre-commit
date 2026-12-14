@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuses a commit whose staged published files contain a private term, a secret, an email address
+# or a machine detail. Installed by `yarn setup-hooks`. See docs/PRIVACY_RULES.md.
+exec node scripts/guard.mjs staged
